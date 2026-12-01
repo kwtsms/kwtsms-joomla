@@ -36,7 +36,7 @@ free API testing and credits that do not expire.
 
 - Joomla 4.0 or later (tested on Joomla 5 and 6), PHP 8.1 or later, MySQL 8.0 or later.
 - VirtueMart 4.x for order notifications.
-- A kwtSMS account (free test account, no papers): https://www.kwtsms.com/cportal/signup/
+- A kwtSMS account (free test account, no papers): https://www.kwtsms.com/cportal/signup/?utm_source=joomla&utm_medium=readme&utm_campaign=integrations
 
 ## Installation
 
