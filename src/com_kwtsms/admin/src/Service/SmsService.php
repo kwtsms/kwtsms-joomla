@@ -81,13 +81,14 @@ final class SmsService
     }
 
     /**
-     * Split a stored list of numbers (comma, semicolon or whitespace separated) into tokens.
+     * Split a stored list of numbers (comma, semicolon or line separated) into digits-only numbers.
+     * Spaces inside a number are kept together ("+965 1234 5678" is one number).
      *
      * @return string[]
      */
     public static function parseNumberList(string $list): array
     {
-        $parts = preg_split('/[,;\s]+/', $list, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $parts = preg_split('/[,;\r\n]+/', $list, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         return array_values(array_unique(array_filter(
             array_map(static fn(string $p): string => preg_replace('/\D/', '', $p) ?? '', $parts),

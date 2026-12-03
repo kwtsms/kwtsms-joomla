@@ -13,7 +13,9 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use KwtSMS\Component\Kwtsms\Administrator\Service\KwtSmsApiClient;
+use KwtSMS\Component\Kwtsms\Administrator\Service\OtpPolicy; // 2026-12-03 18:44 +03: #1957
 use KwtSMS\Component\Kwtsms\Administrator\Service\SettingsService;
+use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService;
 
 /**
  * Settings model for com_kwtsms.
@@ -43,7 +45,7 @@ final class SettingsModel extends BaseDatabaseModel
 				'coverage'           => $settings->getCoverage(),
 				'default_country'    => $settings->get('default_country', '965'),
 				'admin_phone'        => $settings->get('admin_phone', ''),
-			];
+			] + self::otpDisplay($settings);  // 2026-12-03 18:44 +03: SMS login code limits, #1957
 		} catch (\Throwable $e) {
 			return [
 				'gateway_enabled'    => '0',
@@ -58,8 +60,24 @@ final class SettingsModel extends BaseDatabaseModel
 				'coverage'           => [],
 				'default_country'    => '965',
 				'admin_phone'        => '',
-			];
+			] + self::otpDisplay(null);
 		}
+	}
+
+	/**
+	 * 2026-12-03 18:44 +03: SMS login code limits for the Settings form (defaults when unset), #1957
+	 *
+	 * @return array<string, string>
+	 */
+	private static function otpDisplay(?SettingsService $settings): array
+	{
+		$out = [];
+
+		foreach (OtpPolicy::DEFAULTS as $key => $default) {
+			$out['otp_' . $key] = $settings !== null ? (string) $settings->get('otp_' . $key, (string) $default) : (string) $default;
+		}
+
+		return $out;
 	}
 
 	/**
@@ -79,7 +97,20 @@ final class SettingsModel extends BaseDatabaseModel
 			$settings->set('log_retention_days', (string) max(1, min(365, (int) ($data['log_retention_days'] ?? 30))));
 			$settings->set('sender_id', $filter->clean($data['sender_id'] ?? '', 'STRING'));
 			$settings->set('default_country', $filter->clean($data['default_country'] ?? '965', 'STRING'));
-			$settings->set('admin_phone', preg_replace('/\D/', '', $filter->clean($data['admin_phone'] ?? '', 'STRING')));
+			// 2026-12-03 18:44 +03: admin_phone may hold several numbers (comma separated), digits only per number, #1957
+			$settings->set('admin_phone', implode(',', SmsService::parseNumberList((string) $filter->clean($data['admin_phone'] ?? '', 'STRING'))));
+
+			// 2026-12-03 18:44 +03: SMS login code limits, clamped to the safe ranges, #1957
+			$otpRaw = [];
+			foreach (array_keys(OtpPolicy::DEFAULTS) as $otpKey) {
+				$otpRaw[$otpKey] = ($data['otp_' . $otpKey] ?? 0) ?: null;
+			}
+			// Skip when the form did not carry the card (settings page before the gateway login), so stored values survive.
+			if (array_filter($otpRaw) !== []) {
+				foreach (OtpPolicy::normalizeLimits($otpRaw) as $otpKey => $otpValue) {
+					$settings->set('otp_' . $otpKey, (string) $otpValue);
+				}
+			}
 
 			$username = $filter->clean($data['api_username'] ?? '', 'STRING');
 			$password = $filter->clean($data['api_password'] ?? '', 'RAW');

@@ -172,7 +172,7 @@ $isLoggedIn = $this->settings['gateway_configured'] === '1' && $this->settings['
 						<?php // 2026-11-05 11:08 +03: placeholder 965XXXXXXXX replaces a sample mobile number that belongs to a real person, int-testnumber ?>
 						<input type="text" class="form-control" id="admin_phone" name="admin_phone"
 							   value="<?php echo htmlspecialchars($this->settings['admin_phone'], ENT_QUOTES, 'UTF-8'); ?>"
-							   placeholder="965XXXXXXXX" maxlength="15" pattern="\d{7,15}">
+							   placeholder="965XXXXXXXX, 965XXXXXXXX" maxlength="120" pattern="[0-9 ,;]{7,120}"> <?php // 2026-12-03 18:44 +03: several numbers allowed, comma separated, #1957 ?>
 						<div class="form-text"><?php echo Text::_('COM_KWTSMS_ADMIN_PHONE_HINT'); ?></div>
 					</div>
 				</div>
@@ -200,6 +200,31 @@ $isLoggedIn = $this->settings['gateway_configured'] === '1' && $this->settings['
 			</div>
 		</div>
 		<?php endif; ?>
+
+		<!-- 2026-12-03 18:44 +03: SMS login code limits card, #1957 -->
+		<div class="card mb-3">
+			<div class="card-header kwtsms-card-header"><?php echo Text::_('COM_KWTSMS_OTP_TITLE'); ?></div>
+			<div class="card-body">
+				<p class="text-muted"><?php echo Text::_('COM_KWTSMS_OTP_INTRO'); ?></p>
+				<?php foreach ([
+					'otp_expiry_minutes'  => ['COM_KWTSMS_OTP_EXPIRY', 1, 30],
+					'otp_resend_seconds'  => ['COM_KWTSMS_OTP_RESEND', 10, 600],
+					'otp_phone_per_hour'  => ['COM_KWTSMS_OTP_PHONE_HOUR', 1, 50],
+					'otp_ip_per_hour'     => ['COM_KWTSMS_OTP_IP_HOUR', 1, 500],
+					'otp_max_tries'       => ['COM_KWTSMS_OTP_MAX_TRIES', 1, 20],
+					'otp_lockout_minutes' => ['COM_KWTSMS_OTP_LOCKOUT', 1, 1440],
+				] as $otpKey => [$otpLabel, $otpMin, $otpMax]) : ?>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label" for="<?php echo $otpKey; ?>"><?php echo Text::_($otpLabel); ?></label>
+					<div class="col-sm-3">
+						<input type="number" class="form-control" id="<?php echo $otpKey; ?>" name="<?php echo $otpKey; ?>"
+							   min="<?php echo $otpMin; ?>" max="<?php echo $otpMax; ?>"
+							   value="<?php echo (int) $this->settings[$otpKey]; ?>">
+					</div>
+				</div>
+				<?php endforeach; ?>
+			</div>
+		</div>
 
 		<?php endif; ?>
 

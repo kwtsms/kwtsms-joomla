@@ -32,7 +32,8 @@ final class UserPhone
     {
         $name = preg_replace('/[^A-Za-z0-9_-]/', '', $name) ?? '';
 
-        return $name !== '' ? $name : 'phone';
+        // A field name needs at least one letter or digit.
+        return preg_match('/[A-Za-z0-9]/', $name) === 1 ? $name : 'phone';
     }
 
     /**
