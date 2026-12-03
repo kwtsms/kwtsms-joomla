@@ -99,7 +99,9 @@ INSERT IGNORE INTO `#__kwtsms_settings` (`setting_key`, `setting_value`, `autolo
 ('otp_ip_per_hour', '20', 0),
 ('otp_resend_seconds', '60', 0),
 ('otp_max_tries', '5', 0),
-('otp_lockout_minutes', '15', 0);
+('otp_lockout_minutes', '15', 0),
+('otp_user_per_day', '10', 0),
+('otp_site_per_day', '200', 0);
 
 INSERT IGNORE INTO `#__kwtsms_templates` (`template_key`, `lang`, `title`, `body`, `placeholders`, `enabled`) VALUES
 ('admin_user_registered', 'en', 'Admin: New User (English)', 'New user registered at {shop_name}: {user_name} ({username}).', '{user_name},{username},{shop_name}', 1),

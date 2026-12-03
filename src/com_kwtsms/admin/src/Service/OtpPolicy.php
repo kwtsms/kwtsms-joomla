@@ -31,6 +31,9 @@ final class OtpPolicy
         'resend_seconds'  => 60,
         'max_tries'       => 5,
         'lockout_minutes' => 15,
+        // 2026-12-03 20:48 +03: per user and site-wide daily caps (Onyx #2169 MED 2: many sign-ups could pump codes), #1957
+        'user_per_day'    => 10,
+        'site_per_day'    => 200,
     ];
 
     /** Reasons returned by checkSend(). */
@@ -38,6 +41,8 @@ final class OtpPolicy
     public const ERR_WAIT        = 'wait';
     public const ERR_PHONE_LIMIT = 'phone_limit';
     public const ERR_IP_LIMIT    = 'ip_limit';
+    public const ERR_USER_LIMIT  = 'user_limit';
+    public const ERR_SITE_LIMIT  = 'site_limit';
 
     /**
      * Random numeric code with leading zeros kept, from the system CSPRNG.
@@ -118,6 +123,8 @@ final class OtpPolicy
             'resend_seconds'  => [10, 600],
             'max_tries'       => [1, 20],
             'lockout_minutes' => [1, 1440],
+            'user_per_day'    => [1, 100],
+            'site_per_day'    => [1, 100000],
         ];
         $out = [];
 
@@ -157,6 +164,15 @@ final class OtpPolicy
 
         if (($state['ip_count'] ?? 0) >= $limits['ip_per_hour']) {
             return self::ERR_IP_LIMIT;
+        }
+
+        // 2026-12-03 20:48 +03: user_count = SMS for this user in 24 h, site_count = all SMS of this kind in 24 h, #1957 #2169
+        if (($state['user_count'] ?? 0) >= ($limits['user_per_day'] ?? self::DEFAULTS['user_per_day'])) {
+            return self::ERR_USER_LIMIT;
+        }
+
+        if (($state['site_count'] ?? 0) >= ($limits['site_per_day'] ?? self::DEFAULTS['site_per_day'])) {
+            return self::ERR_SITE_LIMIT;
         }
 
         return null;

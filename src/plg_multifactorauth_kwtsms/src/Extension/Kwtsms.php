@@ -320,7 +320,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
         return match ($error) {
             'wait'        => Text::sprintf('PLG_MULTIFACTORAUTH_KWTSMS_ERR_WAIT', (int) ($result['wait'] ?? 0)),
             'locked', 'code_locked' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_LOCKED'),
-            'phone_limit', 'ip_limit' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_LIMIT'),
+            'phone_limit', 'ip_limit', 'user_limit', 'site_limit' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_LIMIT'), // 2026-12-03 20:48 +03: daily caps, #2169
             'gateway'     => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_UNAVAILABLE'),
             'send_failed' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_SEND_FAILED'),
             'code_expired' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_EXPIRED'),

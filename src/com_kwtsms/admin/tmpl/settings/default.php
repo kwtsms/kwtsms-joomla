@@ -213,6 +213,9 @@ $isLoggedIn = $this->settings['gateway_configured'] === '1' && $this->settings['
 					'otp_ip_per_hour'     => ['COM_KWTSMS_OTP_IP_HOUR', 1, 500],
 					'otp_max_tries'       => ['COM_KWTSMS_OTP_MAX_TRIES', 1, 20],
 					'otp_lockout_minutes' => ['COM_KWTSMS_OTP_LOCKOUT', 1, 1440],
+					// 2026-12-03 20:48 +03: daily caps per user and for the whole site, #1957 #2169
+					'otp_user_per_day'    => ['COM_KWTSMS_OTP_USER_DAY', 1, 100],
+					'otp_site_per_day'    => ['COM_KWTSMS_OTP_SITE_DAY', 1, 100000],
 				] as $otpKey => [$otpLabel, $otpMin, $otpMax]) : ?>
 				<div class="row mb-3">
 					<label class="col-sm-3 col-form-label" for="<?php echo $otpKey; ?>"><?php echo Text::_($otpLabel); ?></label>

@@ -66,7 +66,15 @@ final class OtpService
         $now       = $now ?? time();
         $phoneHash = OtpPolicy::hashPhone($phone, $this->secret);
 
-        $state  = $this->sendState($phoneHash, $ip, $now);
+        $state  = $this->sendState($phoneHash, $ip, $now, $userId);
+
+        // Login codes go to the number already confirmed on the account and need the password first: the daily
+        // user and site caps would only lock real users out, so they apply to setup codes and notices.
+        if ($purpose === 'login') {
+            $state['user_count'] = 0;
+            $state['site_count'] = 0;
+        }
+
         $reason = OtpPolicy::checkSend($state, $this->limits, $now);
 
         if ($reason !== null) {
@@ -108,17 +116,66 @@ final class OtpService
     }
 
     /**
+     * 2026-12-03 20:48 +03: rate gate for SMS that carry no code (welcome SMS, new-user admin alert): the same phone, IP, user and
+     * site caps as codes, and a used row so the attempt counts. A bot signing up in a loop with a victim's number
+     * no longer sends without limit (Onyx #2169 MED 1). $phone '' skips the phone cap (admin alerts). #1957
+     */
+    public function allowNotice(string $purpose, int $userId, string $phone, string $ip, ?int $now = null): bool
+    {
+        $now       = $now ?? time();
+        $phoneHash = $phone !== '' ? OtpPolicy::hashPhone($phone, $this->secret) : '';
+        $state     = $this->sendState($phoneHash, $ip, $now, $userId);
+        $state['locked_until'] = 0;
+        $state['last_send']    = 0;
+
+        if ($phoneHash === '') {
+            $state['phone_count'] = 0;
+        }
+
+        if (OtpPolicy::checkSend($state, $this->limits, $now) !== null) {
+            return false;
+        }
+
+        $created = gmdate('Y-m-d H:i:s', $now);
+        $ip      = substr($ip, 0, 45);
+        $empty   = '';
+        $zero    = 0;
+        $one     = 1;
+        $query   = $this->db->getQuery(true)
+            ->insert($this->db->quoteName(self::TABLE))
+            ->columns($this->db->quoteName(['purpose', 'user_id', 'phone_hash', 'ip', 'code_hash', 'expires', 'tries', 'used', 'created']))
+            ->values(':purpose, :uid, :phash, :ip, :chash, :expires, :tries, :used, :created')
+            ->bind(':purpose', $purpose, ParameterType::STRING)
+            ->bind(':uid', $userId, ParameterType::INTEGER)
+            ->bind(':phash', $phoneHash, ParameterType::STRING)
+            ->bind(':ip', $ip, ParameterType::STRING)
+            ->bind(':chash', $empty, ParameterType::STRING)
+            ->bind(':expires', $created, ParameterType::STRING)
+            ->bind(':tries', $zero, ParameterType::INTEGER)
+            ->bind(':used', $one, ParameterType::INTEGER)
+            ->bind(':created', $created, ParameterType::STRING);
+        $this->db->setQuery($query)->execute();
+        $this->purgeOld($now);
+
+        return true;
+    }
+
+    /**
      * Kill a code row (used, or the SMS could not be sent). The row stays in the table so the hourly
      * counters still count the attempt.
      */
-    public function discard(int $id): void
+    public function discard(int $id): bool
     {
+        // 2026-12-03 20:48 +03: "AND used = 0" + affected rows: of two parallel requests only one consumes the code (Onyx #2169 LOW 3), #1957
         $query = $this->db->getQuery(true)
             ->update($this->db->quoteName(self::TABLE))
             ->set($this->db->quoteName('used') . ' = 1')
             ->where($this->db->quoteName('id') . ' = :id')
+            ->where($this->db->quoteName('used') . ' = 0')
             ->bind(':id', $id, ParameterType::INTEGER);
         $this->db->setQuery($query)->execute();
+
+        return $this->db->getAffectedRows() === 1;
     }
 
     /**
@@ -162,21 +219,16 @@ final class OtpService
         }
 
         if (OtpPolicy::verifyCode($submitted, (string) $row['code_hash'], $purpose . ':' . $userId, $this->secret)) {
-            $this->discard($id);
-
-            return 'ok';
+            return $this->discard($id) ? 'ok' : 'none';
         }
 
-        $next = OtpPolicy::afterWrongTry((int) $row['tries'], $this->limits, $now);
-        $this->recordWrongTry($id, $next['tries'], $next['locked_until']);
-
-        return $next['locked_until'] > 0 ? 'locked' : 'invalid';
+        return $this->recordWrongTry($id, $now);
     }
 
     /**
      * @return array{locked_until: int, last_send: int, phone_count: int, ip_count: int}
      */
-    private function sendState(string $phoneHash, string $ip, int $now): array
+    private function sendState(string $phoneHash, string $ip, int $now, int $userId = 0): array
     {
         $since = gmdate('Y-m-d H:i:s', $now - 3600);
         $ip    = substr($ip, 0, 45);
@@ -210,11 +262,36 @@ final class OtpService
             ->bind(':phash', $phoneHash, ParameterType::STRING);
         $last = (string) $this->db->setQuery($q)->loadResult();
 
+        // 2026-12-03 20:48 +03: 24 h counts per user and for the whole site (Onyx #2169 MED 2), #1957
+        $day = gmdate('Y-m-d H:i:s', $now - 86400);
+        $q   = $this->db->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($t)
+            ->where($this->db->quoteName('created') . ' >= :day')
+            ->where($this->db->quoteName('purpose') . ' <> ' . $this->db->quote('login'))
+            ->bind(':day', $day, ParameterType::STRING);
+        $siteCount = (int) $this->db->setQuery($q)->loadResult();
+        $userCount = 0;
+
+        if ($userId > 0) {
+            $q = $this->db->getQuery(true)
+                ->select('COUNT(*)')
+                ->from($t)
+                ->where($this->db->quoteName('user_id') . ' = :uid')
+                ->where($this->db->quoteName('created') . ' >= :day')
+                ->where($this->db->quoteName('purpose') . ' <> ' . $this->db->quote('login'))
+                ->bind(':uid', $userId, ParameterType::INTEGER)
+                ->bind(':day', $day, ParameterType::STRING);
+            $userCount = (int) $this->db->setQuery($q)->loadResult();
+        }
+
         return [
             'locked_until' => $this->lockedUntil($phoneHash, $now),
             'last_send'    => $last !== '' ? self::toTime($last) : 0,
             'phone_count'  => $phoneCount,
             'ip_count'     => $ipCount,
+            'user_count'   => $userCount,
+            'site_count'   => $siteCount,
         ];
     }
 
@@ -248,23 +325,49 @@ final class OtpService
         $this->db->setQuery($q)->execute();
     }
 
-    private function recordWrongTry(int $id, int $tries, int $lockedUntil): void
+    /**
+     * 2026-12-03 20:48 +03: one wrong try, counted in the database (tries = tries + 1) so parallel guesses each count; at the
+     * maximum the code dies and the phone locks (Onyx #2169 LOW 3), #1957
+     *
+     * @return string 'invalid' | 'locked' | 'none'
+     */
+    private function recordWrongTry(int $id, int $now): string
     {
+        $t = $this->db->quoteName(self::TABLE);
         $q = $this->db->getQuery(true)
-            ->update($this->db->quoteName(self::TABLE))
-            ->set($this->db->quoteName('tries') . ' = :tries')
+            ->update($t)
+            ->set($this->db->quoteName('tries') . ' = ' . $this->db->quoteName('tries') . ' + 1')
             ->where($this->db->quoteName('id') . ' = :id')
-            ->bind(':tries', $tries, ParameterType::INTEGER)
+            ->where($this->db->quoteName('used') . ' = 0')
             ->bind(':id', $id, ParameterType::INTEGER);
+        $this->db->setQuery($q)->execute();
 
-        if ($lockedUntil > 0) {
-            $lock = gmdate('Y-m-d H:i:s', $lockedUntil);
-            $q->set($this->db->quoteName('locked_until') . ' = :lock')
-                ->set($this->db->quoteName('used') . ' = 1')
-                ->bind(':lock', $lock, ParameterType::STRING);
+        if ($this->db->getAffectedRows() !== 1) {
+            return 'none';
         }
 
+        $q = $this->db->getQuery(true)
+            ->select($this->db->quoteName('tries'))
+            ->from($t)
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->bind(':id', $id, ParameterType::INTEGER);
+        $tries = (int) $this->db->setQuery($q)->loadResult();
+
+        if ($tries < $this->limits['max_tries']) {
+            return 'invalid';
+        }
+
+        $lock = gmdate('Y-m-d H:i:s', $now + $this->limits['lockout_minutes'] * 60);
+        $q    = $this->db->getQuery(true)
+            ->update($t)
+            ->set($this->db->quoteName('locked_until') . ' = :lock')
+            ->set($this->db->quoteName('used') . ' = 1')
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->bind(':lock', $lock, ParameterType::STRING)
+            ->bind(':id', $id, ParameterType::INTEGER);
         $this->db->setQuery($q)->execute();
+
+        return 'locked';
     }
 
     /**

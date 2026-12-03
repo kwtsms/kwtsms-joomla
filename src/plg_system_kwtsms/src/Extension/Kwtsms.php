@@ -15,6 +15,8 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
+use Joomla\Utilities\IpHelper;
+use KwtSMS\Component\Kwtsms\Administrator\Service\OtpService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\UserPhone;
 
@@ -80,16 +82,24 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
             }
 
             $settings = $sms->settings();
+            // 2026-12-03 20:48 +03: sign-up SMS share the code limits (per IP, phone, user, site per day): a bot signing up in a loop
+            // with someone's number no longer sends without limit (Onyx #2169 MED 1), #1957
+            $db     = Factory::getContainer()->get(DatabaseInterface::class);
+            $gate   = OtpService::fromSettings($settings, $db, (string) Factory::getApplication()->get('secret', ''));
+            $ip     = (string) IpHelper::getIp();
+            $userId = (int) ($user['id'] ?? 0);
+            // 2026-12-03 20:48 +03: names go into an SMS: no control characters, at most 30 characters (Onyx #2169 LOW 5), #1957
+            $clean  = static fn ($v): string => mb_substr(trim((string) preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', (string) $v)), 0, 30);
 
             // 2026-12-03 18:39 +03: admin alert for a new registration (admin_phone numbers), #1957
-            if ($settings->get('integration_user_notify_admin', '0') === '1') {
+            if ($settings->get('integration_user_notify_admin', '0') === '1' && $gate->allowNotice('admin_alert', $userId, '', $ip)) {
                 try {
                     $sms->notifyAdmins(
                         'admin_user_registered',
                         (string) Factory::getLanguage()->getTag(),
                         [
-                            'user_name' => (string) ($user['name'] ?? ''),
-                            'username'  => (string) ($user['username'] ?? ''),
+                            'user_name' => $clean($user['name'] ?? ''),
+                            'username'  => $clean($user['username'] ?? ''),
                             'shop_name' => (string) Factory::getApplication()->get('sitename', ''),
                         ],
                         'New user registered at {shop_name}: {user_name} ({username}).'
@@ -107,7 +117,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
             $raw   = UserPhone::fromSubject($user, $field);
 
             if ($raw === '' && !empty($user['id'])) {
-                $raw = UserPhone::lookup(Factory::getContainer()->get(DatabaseInterface::class), (int) $user['id'], $field);
+                $raw = UserPhone::lookup($db, (int) $user['id'], $field);
             }
 
             if ($raw === '') {
@@ -116,14 +126,14 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
 
             $check = $sms->client()->normalizeValidated($raw, (string) $settings->get('default_country', '965'));
 
-            if (!$check['valid']) {
+            if (!$check['valid'] || !$gate->allowNotice('welcome', $userId, $check['normalized'], $ip)) {
                 return;
             }
 
             $locale = (string) (json_decode((string) ($user['params'] ?? ''), true)['language'] ?? '') ?: (string) Factory::getLanguage()->getTag();
 
             $sms->sendTemplate('user_registration', $locale, [
-                'customer_name' => (string) ($user['name'] ?? ''),
+                'customer_name' => $clean($user['name'] ?? ''),
                 'shop_name'     => (string) Factory::getApplication()->get('sitename', ''),
             ], [$check['normalized']], 'customer');
         } catch (\Throwable $e) {
