@@ -204,6 +204,9 @@ final class OtpService
             ->select('MAX(' . $this->db->quoteName('created') . ')')
             ->from($t)
             ->where($this->db->quoteName('phone_hash') . ' = :phash')
+            // 2026-12-03 19:56 +03: a used code does not hold back the next one (MFA setup, then login right away
+            // got "wait 60 s" for a code it never received). The hourly phone and IP limits still apply. #1957
+            ->where($this->db->quoteName('used') . ' = 0')
             ->bind(':phash', $phoneHash, ParameterType::STRING);
         $last = (string) $this->db->setQuery($q)->loadResult();
 
