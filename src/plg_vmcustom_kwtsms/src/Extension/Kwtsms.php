@@ -14,6 +14,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 use KwtSMS\Component\Kwtsms\Administrator\Service\KwtSmsApiClient;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SettingsService;
+use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService; // 2026-12-03 18:39 +03: admin alert, #1957
 use KwtSMS\Component\Kwtsms\Administrator\Service\TemplateResolver;
 
 /**
@@ -58,6 +59,10 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
             if ($settings->get('integration_vm_order_new_enabled', '0') !== '1') {
                 return true;
             }
+
+            // 2026-12-03 18:39 +03: admin alert for a new order. The integration_vm_notify_admin setting was
+            // saved but never read before. Runs before the customer path so a missing customer phone does not skip it. #1957
+            $this->notifyAdminNewOrder($settings, $order);
 
             $billingAddress = $order['details']['BT'] ?? null;
 
@@ -200,6 +205,40 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
         }
 
         return true;
+    }
+
+    /**
+     * 2026-12-03 18:39 +03: SMS the admin numbers (admin_phone setting) about a new order, if "Notify Admin" is on. #1957
+     */
+    private function notifyAdminNewOrder(SettingsService $settings, array $order): void
+    {
+        try {
+            if ($settings->get('integration_vm_notify_admin', '0') !== '1') {
+                return;
+            }
+
+            $sms = SmsService::fromJoomla();
+
+            if ($sms === null) {
+                return;
+            }
+
+            $bt = $order['details']['BT'] ?? null;
+
+            $sms->notifyAdmins(
+                'admin_order_new',
+                (string) Factory::getLanguage()->getTag(),
+                [
+                    'customer_name' => trim((string) ($bt->first_name ?? '') . ' ' . (string) ($bt->last_name ?? '')),
+                    'order_id'      => (string) ($bt->virtuemart_order_id ?? ''),
+                    'order_total'   => (string) ($bt->order_total ?? ''),
+                    'shop_name'     => (string) Factory::getApplication()->get('sitename', ''),
+                ],
+                'New order #{order_id} ({order_total}) from {customer_name} at {shop_name}.'
+            );
+        } catch (\Throwable $e) {
+            // Never crash VirtueMart order handling.
+        }
     }
 
     /**
