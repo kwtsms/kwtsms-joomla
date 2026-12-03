@@ -14,6 +14,7 @@ use Joomla\CMS\Router\Route;
 HTMLHelper::_('stylesheet', 'media/com_kwtsms/css/kwtsms.css');
 
 $vm = $this->integrations['virtuemart'];
+$us = $this->integrations['users']; // 2026-12-03 18:39 +03: Joomla users card, #1957
 ?>
 
 <?php include JPATH_COMPONENT_ADMINISTRATOR . '/tmpl/layout/tabs.php'; ?>
@@ -87,6 +88,43 @@ $vm = $this->integrations['virtuemart'];
 					</div>
 				</div>
 
+			</div>
+		</div>
+
+		<!-- 2026-12-03 18:39 +03: Joomla users integration card, #1957 -->
+		<div class="card mb-3">
+			<div class="card-header kwtsms-card-header">
+				<?php echo Text::_('COM_KWTSMS_INTEGRATION_USERS'); ?>
+			</div>
+			<div class="card-body">
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label"><?php echo Text::_('COM_KWTSMS_USER_WELCOME'); ?></label>
+					<div class="col-sm-9">
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" role="switch" id="user_welcome"
+								   name="integration_user_welcome" value="1" <?php echo $us['welcome'] ? 'checked' : ''; ?>>
+							<label class="form-check-label" for="user_welcome"><?php echo Text::_('COM_KWTSMS_USER_WELCOME_HINT'); ?></label>
+						</div>
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label"><?php echo Text::_('COM_KWTSMS_USER_NOTIFY_ADMIN'); ?></label>
+					<div class="col-sm-9">
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" role="switch" id="user_notify_admin"
+								   name="integration_user_notify_admin" value="1" <?php echo $us['notify_admin'] ? 'checked' : ''; ?>>
+							<label class="form-check-label" for="user_notify_admin"><?php echo Text::_('COM_KWTSMS_USER_NOTIFY_ADMIN_HINT'); ?></label>
+						</div>
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label" for="user_phone_field"><?php echo Text::_('COM_KWTSMS_USER_PHONE_FIELD'); ?></label>
+					<div class="col-sm-6">
+						<input type="text" class="form-control" id="user_phone_field" name="integration_user_phone_field"
+							   maxlength="50" value="<?php echo htmlspecialchars($us['phone_field'], ENT_QUOTES, 'UTF-8'); ?>">
+						<div class="form-text"><?php echo Text::_('COM_KWTSMS_USER_PHONE_FIELD_HINT'); ?></div>
+					</div>
+				</div>
 			</div>
 		</div>
 

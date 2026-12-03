@@ -9,9 +9,14 @@ namespace KwtSMS\Plugin\System\Kwtsms\Extension;
 
 defined('_JEXEC') or die;
 
+// 2026-12-03 18:39 +03: Factory, DatabaseInterface, SmsService and UserPhone imports for onUserAfterSave, #1957
+use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
+use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService;
+use KwtSMS\Component\Kwtsms\Administrator\Service\UserPhone;
 
 /**
  * kwtSMS system plugin. Bootstraps the gateway guard on initialise.
@@ -50,12 +55,80 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * User registration hook: Phase 2 implementation.
-     * Phase 1: stub only.
+     * User registration hook: sends the welcome SMS (template user_registration) to a NEW user.
+     *
+     * 2026-12-03 18:39 +03: implemented (was a Phase 1 stub). Uses SmsService, which goes through
+     * KwtSmsApiClient::send() (gateway, balance, coverage and test-mode guards). Never throws into the
+     * registration flow. #1957
      */
     public function onUserAfterSave(Event $event): void
     {
-        // Phase 2: send welcome SMS on new user registration using user_registration template.
+        try {
+            // Joomla 4+ passes named arguments, older dispatch passes a positional list.
+            $user       = $event->getArgument('subject', $event->getArgument(0));
+            $isNew      = $event->getArgument('isNew', $event->getArgument(1));
+            $successful = $event->getArgument('successful', $event->getArgument(2));
+
+            if (!$isNew || !$successful || !is_array($user)) {
+                return;
+            }
+
+            $sms = SmsService::fromJoomla();
+
+            if ($sms === null || !$sms->settings()->isGatewayReady()) {
+                return;
+            }
+
+            $settings = $sms->settings();
+
+            // 2026-12-03 18:39 +03: admin alert for a new registration (admin_phone numbers), #1957
+            if ($settings->get('integration_user_notify_admin', '0') === '1') {
+                try {
+                    $sms->notifyAdmins(
+                        'admin_user_registered',
+                        (string) Factory::getLanguage()->getTag(),
+                        [
+                            'user_name' => (string) ($user['name'] ?? ''),
+                            'username'  => (string) ($user['username'] ?? ''),
+                            'shop_name' => (string) Factory::getApplication()->get('sitename', ''),
+                        ],
+                        'New user registered at {shop_name}: {user_name} ({username}).'
+                    );
+                } catch (\Throwable $e) {
+                    // Admin alert must not stop the welcome SMS.
+                }
+            }
+
+            if ($settings->get('integration_user_welcome', '0') !== '1') {
+                return;
+            }
+
+            $field = UserPhone::cleanFieldName((string) $settings->get('integration_user_phone_field', 'phone'));
+            $raw   = UserPhone::fromSubject($user, $field);
+
+            if ($raw === '' && !empty($user['id'])) {
+                $raw = UserPhone::lookup(Factory::getContainer()->get(DatabaseInterface::class), (int) $user['id'], $field);
+            }
+
+            if ($raw === '') {
+                return;
+            }
+
+            $check = $sms->client()->normalizeValidated($raw, (string) $settings->get('default_country', '965'));
+
+            if (!$check['valid']) {
+                return;
+            }
+
+            $locale = (string) (json_decode((string) ($user['params'] ?? ''), true)['language'] ?? '') ?: (string) Factory::getLanguage()->getTag();
+
+            $sms->sendTemplate('user_registration', $locale, [
+                'customer_name' => (string) ($user['name'] ?? ''),
+                'shop_name'     => (string) Factory::getApplication()->get('sitename', ''),
+            ], [$check['normalized']], 'customer');
+        } catch (\Throwable $e) {
+            // Never break registration because an SMS failed.
+        }
     }
 
     /**
