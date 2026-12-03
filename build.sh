@@ -22,6 +22,7 @@ done
 
 # Copy package manifest and language files into pkg dir
 cp "${SRC_DIR}/pkg_kwtsms.xml" "${BUILD_DIR}/pkg_kwtsms/"
+cp "${SRC_DIR}/script.php" "${BUILD_DIR}/pkg_kwtsms/"  # 2026-12-03 19:54 +03: package install script, #1957
 cp -r "${SRC_DIR}/language" "${BUILD_DIR}/pkg_kwtsms/"
 
 # Build final package ZIP

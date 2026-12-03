@@ -9,6 +9,7 @@ defined('_JEXEC') or die;
 
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Router\Route;
 
 HTMLHelper::_('stylesheet', 'media/com_kwtsms/css/kwtsms.css');
@@ -20,6 +21,21 @@ $us = $this->integrations['users']; // 2026-12-03 18:39 +03: Joomla users card, 
 <?php include JPATH_COMPONENT_ADMINISTRATOR . '/tmpl/layout/tabs.php'; ?>
 
 <div class="container-fluid mt-3">
+	<?php
+	// 2026-12-03 19:54 +03: the events below run in plugins; a disabled plugin sends nothing (1.3.x left them disabled), #1957.
+	$offPlugins = [];
+	foreach (['system' => 'Users', 'vmcustom' => 'VirtueMart'] as $kwtsmsGroup => $kwtsmsFor) {
+		if (!PluginHelper::isEnabled($kwtsmsGroup, 'kwtsms')) {
+			$offPlugins[] = 'kwtSMS ' . $kwtsmsGroup . ' (' . $kwtsmsFor . ')';
+		}
+	}
+	?>
+	<?php if ($offPlugins) : ?>
+		<div class="alert alert-warning">
+			<?php echo Text::sprintf('COM_KWTSMS_PLUGINS_OFF', htmlspecialchars(implode(', ', $offPlugins), ENT_QUOTES, 'UTF-8')); ?>
+			<a href="<?php echo Route::_('index.php?option=com_plugins&view=plugins&filter[search]=kwtsms', false); ?>"><?php echo Text::_('COM_KWTSMS_PLUGINS_OPEN'); ?></a>
+		</div>
+	<?php endif; ?>
 	<form method="post" action="<?php echo Route::_('index.php?option=com_kwtsms&task=integrations.save', false); ?>">
 		<?php echo HTMLHelper::_('form.token'); ?>
 

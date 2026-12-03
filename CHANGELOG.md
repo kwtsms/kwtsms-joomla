@@ -13,6 +13,11 @@ All notable changes to kwtSMS for Joomla will be documented here.
 
 ### Changed
 - Upgrading creates one new table for the SMS codes. The new login plugin is installed switched off: enable it under System > Plugins, and turn Test Mode off so codes are delivered.
+- A new install turns on the kwtSMS system, task and VirtueMart plugins, so welcome SMS, admin alerts, order SMS and the daily sync work without a trip to System > Plugins. Updates keep your plugin choices; the Integrations page warns when a plugin it needs is off.
+
+### Fixed
+- Setting up the SMS login code showed "A code was sent" as a red error. It is now a normal message.
+- Logging in right after setting up the SMS login code asked to wait 60 seconds for a code that was never sent.
 
 ## [1.3.1] - 2026-11-07
 
