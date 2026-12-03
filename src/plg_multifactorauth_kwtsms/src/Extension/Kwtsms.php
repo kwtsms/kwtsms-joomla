@@ -254,7 +254,11 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
 
             $session->set(self::SESSION, ['phone' => $phone, 'user_id' => $userId]);
 
-            throw new \RuntimeException(Text::sprintf('PLG_MULTIFACTORAUTH_KWTSMS_MSG_SETUP_SENT', OtpSender::mask($phone)), 200);
+            // 2026-12-03 19:54 +03: Joomla shows the exception text as a red error; show the notice as a normal message instead and
+            // throw an empty text (Joomla skips empty messages), which still sends the user back to the code page. #1957
+            $this->getApplication()->enqueueMessage(Text::sprintf('PLG_MULTIFACTORAUTH_KWTSMS_MSG_SETUP_SENT', OtpSender::mask($phone)), 'message');
+
+            throw new \RuntimeException('', 200);
         }
 
         $verdict = $sender->verify('setup', $userId, $phone, $code);
