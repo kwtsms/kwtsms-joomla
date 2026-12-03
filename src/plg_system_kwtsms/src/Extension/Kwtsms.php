@@ -109,7 +109,9 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                 }
             }
 
-            if ($settings->get('integration_user_welcome', '0') !== '1') {
+            // 2026-12-04 01:39 +03: welcome SMS only for a sign-up on the site; a user made by an admin (backend, API, CLI)
+            // gets none (Boss Telegram 2814), #1957
+            if ($settings->get('integration_user_welcome', '0') !== '1' || !Factory::getApplication()->isClient('site')) {
                 return;
             }
 
