@@ -1,0 +1,288 @@
+<?php
+/**
+ * FILE:      src/com_kwtsms/admin/src/Service/OtpService.php
+ * CREATED:   2026-12-03 18:40 +03
+ * TASK:      #1957
+ * AUTHOR:    kwtSMS integration
+ * WHAT:      Issues and verifies SMS codes and enforces the send limits. Stores one row per code in
+ *            #__kwtsms_otp: hashed code, expiry, wrong tries, lockout. Rules come from OtpPolicy.
+ * WHY:       SMS login codes (and any later code flow) must be hashed, expire, work once, and be limited
+ *            per phone and per IP so nobody can drain the SMS balance or guess a code.
+ * USAGE:     $otp = OtpService::fromSettings($settings, $db, $secret);
+ *            $r = $otp->issue('login', $userId, $normalizedPhone, $ip);   // ['ok' => true, 'code' => '123456', ...]
+ *            $v = $otp->verify('login', $userId, $normalizedPhone, $submitted); // 'ok' | 'invalid' | 'expired' | 'locked' | 'none'
+ * DEPENDS:   OtpPolicy, SettingsService, table #__kwtsms_otp (install SQL and sql/updates/mysql/1.4.0.sql).
+ *
+ * @package     kwtSMS for Joomla
+ * @copyright   Copyright (C) 2025 kwtSMS. All rights reserved.
+ * @license     GNU General Public License version 2 or later; see LICENSE
+ */
+
+namespace KwtSMS\Component\Kwtsms\Administrator\Service;
+
+defined('_JEXEC') or die;
+
+use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
+
+final class OtpService
+{
+    private const TABLE = '#__kwtsms_otp';
+
+    /**
+     * @param array<string, int> $limits from OtpPolicy::normalizeLimits()
+     */
+    public function __construct(
+        private readonly DatabaseInterface $db,
+        private readonly string $secret,
+        private readonly array $limits
+    ) {
+    }
+
+    public static function fromSettings(SettingsService $settings, DatabaseInterface $db, string $secret): self
+    {
+        $raw = [];
+
+        foreach (array_keys(OtpPolicy::DEFAULTS) as $key) {
+            $raw[$key] = $settings->get('otp_' . $key, null);
+        }
+
+        return new self($db, $secret, OtpPolicy::normalizeLimits($raw));
+    }
+
+    public function limits(): array
+    {
+        return $this->limits;
+    }
+
+    /**
+     * Check the limits and, when allowed, create a new code row (older unused codes for the same
+     * user, purpose and phone are retired).
+     *
+     * @return array{ok: bool, code?: string, id?: int, minutes?: int, error?: string, wait?: int}
+     */
+    public function issue(string $purpose, int $userId, string $phone, string $ip, ?int $now = null): array
+    {
+        $now       = $now ?? time();
+        $phoneHash = OtpPolicy::hashPhone($phone, $this->secret);
+
+        $state  = $this->sendState($phoneHash, $ip, $now);
+        $reason = OtpPolicy::checkSend($state, $this->limits, $now);
+
+        if ($reason !== null) {
+            return [
+                'ok'    => false,
+                'error' => $reason,
+                'wait'  => $reason === OtpPolicy::ERR_WAIT ? OtpPolicy::waitSeconds($state['last_send'], $this->limits, $now) : 0,
+            ];
+        }
+
+        $this->retire($purpose, $userId, $phoneHash);
+
+        $code      = OtpPolicy::generateCode();
+        $codeHash  = OtpPolicy::hashCode($code, $purpose . ':' . $userId, $this->secret);
+        $expires   = gmdate('Y-m-d H:i:s', $now + $this->limits['expiry_minutes'] * 60);
+        $created   = gmdate('Y-m-d H:i:s', $now);
+        $ip        = substr($ip, 0, 45);
+        $zero      = 0;
+        $table     = $this->db->quoteName(self::TABLE);
+
+        $query = $this->db->getQuery(true)
+            ->insert($table)
+            ->columns($this->db->quoteName(['purpose', 'user_id', 'phone_hash', 'ip', 'code_hash', 'expires', 'tries', 'used', 'created']))
+            ->values(':purpose, :uid, :phash, :ip, :chash, :expires, :tries, :used, :created')
+            ->bind(':purpose', $purpose, ParameterType::STRING)
+            ->bind(':uid', $userId, ParameterType::INTEGER)
+            ->bind(':phash', $phoneHash, ParameterType::STRING)
+            ->bind(':ip', $ip, ParameterType::STRING)
+            ->bind(':chash', $codeHash, ParameterType::STRING)
+            ->bind(':expires', $expires, ParameterType::STRING)
+            ->bind(':tries', $zero, ParameterType::INTEGER)
+            ->bind(':used', $zero, ParameterType::INTEGER)
+            ->bind(':created', $created, ParameterType::STRING);
+        $this->db->setQuery($query)->execute();
+
+        $this->purgeOld($now);
+
+        return ['ok' => true, 'code' => $code, 'id' => (int) $this->db->insertid(), 'minutes' => $this->limits['expiry_minutes']];
+    }
+
+    /**
+     * Kill a code row (used, or the SMS could not be sent). The row stays in the table so the hourly
+     * counters still count the attempt.
+     */
+    public function discard(int $id): void
+    {
+        $query = $this->db->getQuery(true)
+            ->update($this->db->quoteName(self::TABLE))
+            ->set($this->db->quoteName('used') . ' = 1')
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->bind(':id', $id, ParameterType::INTEGER);
+        $this->db->setQuery($query)->execute();
+    }
+
+    /**
+     * Verify a submitted code. Single use: a correct code is consumed. A wrong code counts a try; at the
+     * maximum the code is killed and the phone is locked.
+     *
+     * @return string 'ok' | 'invalid' | 'expired' | 'locked' | 'none'
+     */
+    public function verify(string $purpose, int $userId, string $phone, string $submitted, ?int $now = null): string
+    {
+        $now       = $now ?? time();
+        $phoneHash = OtpPolicy::hashPhone($phone, $this->secret);
+
+        if ($this->lockedUntil($phoneHash, $now) > $now) {
+            return 'locked';
+        }
+
+        $query = $this->db->getQuery(true)
+            ->select($this->db->quoteName(['id', 'code_hash', 'expires', 'tries']))
+            ->from($this->db->quoteName(self::TABLE))
+            ->where($this->db->quoteName('purpose') . ' = :purpose')
+            ->where($this->db->quoteName('user_id') . ' = :uid')
+            ->where($this->db->quoteName('phone_hash') . ' = :phash')
+            ->where($this->db->quoteName('used') . ' = 0')
+            ->order($this->db->quoteName('id') . ' DESC')
+            ->bind(':purpose', $purpose, ParameterType::STRING)
+            ->bind(':uid', $userId, ParameterType::INTEGER)
+            ->bind(':phash', $phoneHash, ParameterType::STRING);
+        $row = $this->db->setQuery($query, 0, 1)->loadAssoc();
+
+        if (!$row) {
+            return 'none';
+        }
+
+        $id = (int) $row['id'];
+
+        if (OtpPolicy::isExpired(self::toTime((string) $row['expires']), $now)) {
+            $this->discard($id);
+
+            return 'expired';
+        }
+
+        if (OtpPolicy::verifyCode($submitted, (string) $row['code_hash'], $purpose . ':' . $userId, $this->secret)) {
+            $this->discard($id);
+
+            return 'ok';
+        }
+
+        $next = OtpPolicy::afterWrongTry((int) $row['tries'], $this->limits, $now);
+        $this->recordWrongTry($id, $next['tries'], $next['locked_until']);
+
+        return $next['locked_until'] > 0 ? 'locked' : 'invalid';
+    }
+
+    /**
+     * @return array{locked_until: int, last_send: int, phone_count: int, ip_count: int}
+     */
+    private function sendState(string $phoneHash, string $ip, int $now): array
+    {
+        $since = gmdate('Y-m-d H:i:s', $now - 3600);
+        $ip    = substr($ip, 0, 45);
+        $t     = $this->db->quoteName(self::TABLE);
+
+        $q = $this->db->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($t)
+            ->where($this->db->quoteName('phone_hash') . ' = :phash')
+            ->where($this->db->quoteName('created') . ' >= :since')
+            ->bind(':phash', $phoneHash, ParameterType::STRING)
+            ->bind(':since', $since, ParameterType::STRING);
+        $phoneCount = (int) $this->db->setQuery($q)->loadResult();
+
+        $q = $this->db->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($t)
+            ->where($this->db->quoteName('ip') . ' = :ip')
+            ->where($this->db->quoteName('created') . ' >= :since')
+            ->bind(':ip', $ip, ParameterType::STRING)
+            ->bind(':since', $since, ParameterType::STRING);
+        $ipCount = (int) $this->db->setQuery($q)->loadResult();
+
+        $q = $this->db->getQuery(true)
+            ->select('MAX(' . $this->db->quoteName('created') . ')')
+            ->from($t)
+            ->where($this->db->quoteName('phone_hash') . ' = :phash')
+            ->bind(':phash', $phoneHash, ParameterType::STRING);
+        $last = (string) $this->db->setQuery($q)->loadResult();
+
+        return [
+            'locked_until' => $this->lockedUntil($phoneHash, $now),
+            'last_send'    => $last !== '' ? self::toTime($last) : 0,
+            'phone_count'  => $phoneCount,
+            'ip_count'     => $ipCount,
+        ];
+    }
+
+    private function lockedUntil(string $phoneHash, int $now): int
+    {
+        $nowSql = gmdate('Y-m-d H:i:s', $now);
+        $q      = $this->db->getQuery(true)
+            ->select('MAX(' . $this->db->quoteName('locked_until') . ')')
+            ->from($this->db->quoteName(self::TABLE))
+            ->where($this->db->quoteName('phone_hash') . ' = :phash')
+            ->where($this->db->quoteName('locked_until') . ' > :now')
+            ->bind(':phash', $phoneHash, ParameterType::STRING)
+            ->bind(':now', $nowSql, ParameterType::STRING);
+        $value = (string) $this->db->setQuery($q)->loadResult();
+
+        return $value !== '' ? self::toTime($value) : 0;
+    }
+
+    private function retire(string $purpose, int $userId, string $phoneHash): void
+    {
+        $q = $this->db->getQuery(true)
+            ->update($this->db->quoteName(self::TABLE))
+            ->set($this->db->quoteName('used') . ' = 1')
+            ->where($this->db->quoteName('purpose') . ' = :purpose')
+            ->where($this->db->quoteName('user_id') . ' = :uid')
+            ->where($this->db->quoteName('phone_hash') . ' = :phash')
+            ->where($this->db->quoteName('used') . ' = 0')
+            ->bind(':purpose', $purpose, ParameterType::STRING)
+            ->bind(':uid', $userId, ParameterType::INTEGER)
+            ->bind(':phash', $phoneHash, ParameterType::STRING);
+        $this->db->setQuery($q)->execute();
+    }
+
+    private function recordWrongTry(int $id, int $tries, int $lockedUntil): void
+    {
+        $q = $this->db->getQuery(true)
+            ->update($this->db->quoteName(self::TABLE))
+            ->set($this->db->quoteName('tries') . ' = :tries')
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->bind(':tries', $tries, ParameterType::INTEGER)
+            ->bind(':id', $id, ParameterType::INTEGER);
+
+        if ($lockedUntil > 0) {
+            $lock = gmdate('Y-m-d H:i:s', $lockedUntil);
+            $q->set($this->db->quoteName('locked_until') . ' = :lock')
+                ->set($this->db->quoteName('used') . ' = 1')
+                ->bind(':lock', $lock, ParameterType::STRING);
+        }
+
+        $this->db->setQuery($q)->execute();
+    }
+
+    /**
+     * Housekeeping: drop rows older than two days (about one call in twenty). The hourly counters need one hour only.
+     */
+    private function purgeOld(int $now): void
+    {
+        if (random_int(1, 20) !== 1) {
+            return;
+        }
+
+        $before = gmdate('Y-m-d H:i:s', $now - 2 * 86400);
+        $q      = $this->db->getQuery(true)
+            ->delete($this->db->quoteName(self::TABLE))
+            ->where($this->db->quoteName('created') . ' < :before')
+            ->bind(':before', $before, ParameterType::STRING);
+        $this->db->setQuery($q)->execute();
+    }
+
+    private static function toTime(string $sqlUtc): int
+    {
+        return (int) strtotime($sqlUtc . ' UTC');
+    }
+}

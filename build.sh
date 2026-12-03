@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="1.3.1"
+VERSION="1.4.0" # 2026-12-03 18:42 +03: 1.4.0 branch build, #1957
 BUILD_DIR="build"
 SRC_DIR="src"
 
@@ -12,7 +12,7 @@ rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}/pkg_kwtsms/constituents"
 
 # Build each extension ZIP from src/
-for ext in com_kwtsms plg_system_kwtsms plg_task_kwtsms plg_vmcustom_kwtsms; do
+for ext in com_kwtsms plg_system_kwtsms plg_task_kwtsms plg_vmcustom_kwtsms plg_multifactorauth_kwtsms; do # 2026-12-03 18:42 +03: package the MFA plugin, #1957
     echo "  Packaging ${ext}..."
     (cd "${SRC_DIR}/${ext}" && zip -r "../../${BUILD_DIR}/pkg_kwtsms/constituents/${ext}.zip" . \
         --exclude "*.DS_Store" \

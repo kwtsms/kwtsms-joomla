@@ -10,7 +10,7 @@
     <authorEmail>support@kwtsms.com</authorEmail>
     <authorUrl>https://www.kwtsms.com</authorUrl>
     <creationDate>2026-11-07</creationDate>
-    <version>1.3.1</version>
+    <version>1.4.0</version><!-- 2026-12-03 18:42 +03: 1.4.0 on feature/1.4.0-sms-otp, #1957 -->
     <description>PLG_VMCUSTOM_KWTSMS_DESCRIPTION</description>
     <license>GPL v2 or later</license>
     <namespace path="src">KwtSMS\Plugin\Vmcustom\Kwtsms</namespace>
