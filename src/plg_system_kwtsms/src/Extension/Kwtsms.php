@@ -92,7 +92,9 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
             $clean  = static fn ($v): string => mb_substr(trim((string) preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', (string) $v)), 0, 30);
 
             // 2026-12-03 18:39 +03: admin alert for a new registration (admin_phone numbers), #1957
-            if ($settings->get('integration_user_notify_admin', '0') === '1' && $gate->allowNotice('admin_alert', $userId, '', $ip)) {
+            // 2026-12-05 00:31 +03: site sign-ups only, like the welcome SMS; a user made by an admin (backend, API, CLI) alerts nobody (Boss Telegram 2862), #1957
+            $isSite = Factory::getApplication()->isClient('site');
+            if ($isSite && $settings->get('integration_user_notify_admin', '0') === '1' && $gate->allowNotice('admin_alert', $userId, '', $ip)) {
                 try {
                     $sms->notifyAdmins(
                         'admin_user_registered',
@@ -111,7 +113,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
 
             // 2026-12-04 01:39 +03: welcome SMS only for a sign-up on the site; a user made by an admin (backend, API, CLI)
             // gets none (Boss Telegram 2814), #1957
-            if ($settings->get('integration_user_welcome', '0') !== '1' || !Factory::getApplication()->isClient('site')) {
+            if ($settings->get('integration_user_welcome', '0') !== '1' || !$isSite) {
                 return;
             }
 
