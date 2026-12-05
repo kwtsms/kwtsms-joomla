@@ -103,10 +103,11 @@ INSERT IGNORE INTO `#__kwtsms_settings` (`setting_key`, `setting_value`, `autolo
 ('otp_user_per_day', '10', 0),
 ('otp_site_per_day', '200', 0);
 
+-- 2026-12-05 08:48 +03: Arabic login code shortened to stay 1 SMS part (manager #1957 c26845)
 INSERT IGNORE INTO `#__kwtsms_templates` (`template_key`, `lang`, `title`, `body`, `placeholders`, `enabled`) VALUES
 ('admin_user_registered', 'en', 'Admin: New User (English)', 'New user registered at {shop_name}: {user_name} ({username}).', '{user_name},{username},{shop_name}', 1),
 ('admin_user_registered', 'ar', 'Admin: New User (Arabic)', 'مستخدم جديد في {shop_name}: {user_name} ({username}).', '{user_name},{username},{shop_name}', 1),
 ('admin_order_new', 'en', 'Admin: New Order (English)', 'New order #{order_id} ({order_total}) from {customer_name} at {shop_name}.', '{customer_name},{order_id},{order_total},{shop_name}', 1),
 ('admin_order_new', 'ar', 'Admin: New Order (Arabic)', 'طلب جديد رقم #{order_id} بقيمة {order_total} من {customer_name} في {shop_name}.', '{customer_name},{order_id},{order_total},{shop_name}', 1),
 ('otp_code', 'en', 'Login Code (English)', 'Your {shop_name} verification code is {code}. It is valid for {minutes} minutes. Do not share it.', '{code},{minutes},{shop_name}', 1),
-('otp_code', 'ar', 'Login Code (Arabic)', 'رمز التحقق الخاص بك في {shop_name} هو {code}. صالح لمدة {minutes} دقائق. لا تشاركه مع أحد.', '{code},{minutes},{shop_name}', 1);
+('otp_code', 'ar', 'Login Code (Arabic)', 'رمز التحقق في {shop_name}: {code}. صالح {minutes} دقائق، لا تشاركه.', '{code},{minutes},{shop_name}', 1);
