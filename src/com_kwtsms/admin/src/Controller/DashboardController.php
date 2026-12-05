@@ -129,6 +129,12 @@ final class DashboardController extends BaseController
 					? Text::sprintf('COM_KWTSMS_MSG_TEST_SENT_TEST', $balanceAfter)
 					: Text::sprintf('COM_KWTSMS_MSG_TEST_SENT', $balanceAfter);
 
+				// 2026-12-05 08:41 +03: the kwtSMS account's own Test mode forced test=1 ("test": true in the answer) while the
+				// extension's Test Mode is off: say it was queued as a test, not delivered (release checklist box 1.4), #1957.
+				if (!$testMode && !empty($response['test'])) {
+					$msgText = Text::sprintf('COM_KWTSMS_MSG_TEST_SENT_ACCOUNT_TEST', $balanceAfter);
+				}
+
 				$this->setMessage($msgText);
 			} elseif ($result === 'SKIPPED') {
 				$this->setMessage(Text::sprintf('COM_KWTSMS_MSG_TEST_SKIPPED', $response['reason'] ?? 'Unknown'), 'warning');

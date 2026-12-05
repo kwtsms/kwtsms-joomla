@@ -2,7 +2,7 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-05
 
 ### Added
 - SMS login code: a new "Multi-factor Authentication - kwtSMS" plugin adds a second login step. Users register a mobile number (confirmed with a code) in their profile, then receive a 6-digit code by SMS at every login. Codes are stored hashed, expire (default 5 minutes) and work once.
@@ -18,6 +18,7 @@ All notable changes to kwtSMS for Joomla will be documented here.
 ### Fixed
 - Setting up the SMS login code showed "A code was sent" as a red error. It is now a normal message.
 - Logging in right after setting up the SMS login code asked to wait 60 seconds for a code that was never sent.
+- Dashboard test SMS: when Test mode is on in your kwtSMS account, the message now says it was queued as a test and not delivered, instead of "sent successfully".
 
 ## [1.3.1] - 2026-11-07
 
