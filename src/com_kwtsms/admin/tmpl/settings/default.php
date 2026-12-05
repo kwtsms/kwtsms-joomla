@@ -207,7 +207,8 @@ $isLoggedIn = $this->settings['gateway_configured'] === '1' && $this->settings['
 			<div class="card-body">
 				<p class="text-muted"><?php echo Text::_('COM_KWTSMS_OTP_INTRO'); ?></p>
 				<?php foreach ([
-					'otp_expiry_minutes'  => ['COM_KWTSMS_OTP_EXPIRY', 1, 30],
+					// 2026-12-05 08:50 +03: 3-10 minutes, Arabic counting (#1957)
+					'otp_expiry_minutes'  => ['COM_KWTSMS_OTP_EXPIRY', 3, 10],
 					'otp_resend_seconds'  => ['COM_KWTSMS_OTP_RESEND', 10, 600],
 					'otp_phone_per_hour'  => ['COM_KWTSMS_OTP_PHONE_HOUR', 1, 50],
 					'otp_ip_per_hour'     => ['COM_KWTSMS_OTP_IP_HOUR', 1, 500],

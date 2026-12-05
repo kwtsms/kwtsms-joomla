@@ -117,7 +117,8 @@ final class OtpPolicy
     public static function normalizeLimits(array $raw): array
     {
         $bounds = [
-            'expiry_minutes'  => [1, 30],
+            // 2026-12-05 08:50 +03: 3-10 so the Arabic template's دقائق is always correct (marketing, #1957 chat 1607)
+            'expiry_minutes'  => [3, 10],
             'phone_per_hour'  => [1, 50],
             'ip_per_hour'     => [1, 500],
             'resend_seconds'  => [10, 600],

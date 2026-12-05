@@ -34,4 +34,4 @@ INSERT IGNORE INTO `#__kwtsms_templates` (`template_key`, `lang`, `title`, `body
 ('admin_order_new', 'en', 'Admin: New Order (English)', 'New order #{order_id} ({order_total}) from {customer_name} at {shop_name}.', '{customer_name},{order_id},{order_total},{shop_name}', 1),
 ('admin_order_new', 'ar', 'Admin: New Order (Arabic)', 'طلب جديد رقم #{order_id} بقيمة {order_total} من {customer_name} في {shop_name}.', '{customer_name},{order_id},{order_total},{shop_name}', 1),
 ('otp_code', 'en', 'Login Code (English)', 'Your {shop_name} verification code is {code}. It is valid for {minutes} minutes. Do not share it.', '{code},{minutes},{shop_name}', 1),
-('otp_code', 'ar', 'Login Code (Arabic)', 'رمز التحقق في {shop_name}: {code}. صالح {minutes} دقائق، لا تشاركه.', '{code},{minutes},{shop_name}', 1);
+('otp_code', 'ar', 'Login Code (Arabic)', 'رمز التحقق في {shop_name}: {code}. صالح لمدة {minutes} دقائق، لا تشاركه.', '{code},{minutes},{shop_name}', 1);
