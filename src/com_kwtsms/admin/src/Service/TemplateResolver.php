@@ -47,8 +47,20 @@ final class TemplateResolver
             return '';
         }
 
-        // Replace {key} tokens with placeholder values.
-        // Strip control characters from values to prevent SMS injection.
+        return self::render($body, $placeholders);
+    }
+
+    /**
+     * Replace {key} tokens with placeholder values. Pure function, no database.
+     * Strips control characters from values to prevent SMS injection.
+     *
+     * 2026-12-03 18:37 +03: split out of resolve() so SmsService can render a built-in fallback body and tests can
+     * cover it without a database, #1957.
+     *
+     * @param array<string, scalar> $placeholders token => value
+     */
+    public static function render(string $body, array $placeholders): string
+    {
         foreach ($placeholders as $token => $value) {
             $safe = preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string) $value) ?? '';
             $body = str_replace('{' . $token . '}', trim($safe), $body);

@@ -41,6 +41,13 @@ final class SettingsController extends BaseController
 			'sender_id'          => $this->input->post->getString('sender_id', ''),
 			'default_country'    => $this->input->post->getString('default_country', '965'),
 			'admin_phone'        => $this->input->post->getString('admin_phone', ''),
+			// 2026-12-03 18:44 +03: SMS login code limits, #1957
+			'otp_expiry_minutes'  => $this->input->post->getInt('otp_expiry_minutes', 0),
+			'otp_resend_seconds'  => $this->input->post->getInt('otp_resend_seconds', 0),
+			'otp_phone_per_hour'  => $this->input->post->getInt('otp_phone_per_hour', 0),
+			'otp_ip_per_hour'     => $this->input->post->getInt('otp_ip_per_hour', 0),
+			'otp_max_tries'       => $this->input->post->getInt('otp_max_tries', 0),
+			'otp_lockout_minutes' => $this->input->post->getInt('otp_lockout_minutes', 0),
 			'api_username'       => $this->input->post->getString('api_username', ''),
 			'api_password'       => $this->input->post->getRaw('api_password', ''),
 		];

@@ -37,3 +37,4 @@ vendor/
 
 # Git worktrees
 .worktrees/
+.remember/

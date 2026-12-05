@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/kwtsms/kwtsms-joomla/actions/workflows/ci.yml/badge.svg)](https://github.com/kwtsms/kwtsms-joomla/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/kwtsms/kwtsms-joomla)](https://github.com/kwtsms/kwtsms-joomla/releases/latest)
-[![Joomla](https://img.shields.io/badge/Joomla-4%2B-1A3867?logo=joomla&logoColor=white)](https://extensions.joomla.org/extension/kwtsms/)
+[![Joomla](https://img.shields.io/badge/Joomla-4%2B-1A3867?logo=joomla&logoColor=white)](https://extensions.joomla.org/extension/kwtsms-for-joomla/)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)](https://www.php.net)
 [![License](https://img.shields.io/badge/License-GPL%20v2%2B-blue)](LICENSE)
 
@@ -23,7 +23,13 @@ free API testing and credits that do not expire.
 
 **Notifications**
 - VirtueMart order SMS to the customer: new order and order status changes.
+- Welcome SMS to new users who sign up on the site with a mobile number.
+- Admin SMS alerts for new sign-ups and new VirtueMart orders, to one or more admin numbers.
 - Message templates in English and Arabic.
+
+**Security**
+- SMS login code: a Joomla multi-factor authentication method that sends a 6-digit code at every login.
+- Abuse limits: codes per phone and per IP address per hour, SMS per user and per site per day, lockout after wrong tries.
 
 **Admin**
 - One admin panel with six tabs: Dashboard, Settings, Templates, Integrations, Logs and Help.
@@ -40,10 +46,11 @@ free API testing and credits that do not expire.
 
 ## Installation
 
-1. Download the package from the [Joomla Extensions Directory](https://extensions.joomla.org/extension/kwtsms/) or
+1. Download the package from the [Joomla Extensions Directory](https://extensions.joomla.org/extension/kwtsms-for-joomla/) or
    the [latest release](https://github.com/kwtsms/kwtsms-joomla/releases/latest).
 2. In the Joomla administrator go to **System > Install > Extensions**, upload the package and install it.
-3. Under **System > Manage > Plugins**, enable the kwtSMS system, task and VirtueMart plugins.
+3. A new install turns on the kwtSMS system, task and VirtueMart plugins. To use the SMS login code, enable
+   **Multi-factor Authentication - kwtSMS** under **System > Manage > Plugins**.
 
 ## Setup
 
