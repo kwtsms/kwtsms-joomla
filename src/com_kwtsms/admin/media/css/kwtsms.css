@@ -1,5 +1,24 @@
 /* kwtSMS Admin CSS - extends Joomla Atum, does not replace it */
 
+/* 2026-12-06 10:02 +03: theme tokens, #2225.
+   Host dark mechanism: Atum puts data-bs-theme="dark" (and data-color-scheme="dark") on <html>, for the user's choice and for
+   OS-follow mode (template.es6.js, joomla:color-scheme-change); source
+   https://github.com/joomla/joomla-cms/blob/5.4-dev/administrator/templates/atum/index.php .
+   So no OS media block here: Atum already turns the OS setting into the attribute.
+   Brand orange #FFA200, white text on orange and the solid badge fills stay the same in both modes. */
+:root {
+    --kwtsms-muted: var(--bs-secondary-color, #6c757d);
+    --kwtsms-log-info: #17a2b8;
+    --kwtsms-log-warning: #ffc107;
+    --kwtsms-log-error: #dc3545;
+}
+
+[data-bs-theme="dark"] {
+    --kwtsms-log-info: #6edff6;
+    --kwtsms-log-warning: #ffda6a;
+    --kwtsms-log-error: #ea868f;
+}
+
 /* Brand accent color: #FFA200 (kwtSMS orange) */
 
 /* Active tab indicator */
@@ -75,25 +94,25 @@ a.btn-kwtsms:hover {
 }
 
 /* Log level color coding */
-.kwtsms-log-debug  { color: #6c757d; }
-.kwtsms-log-info   { color: #17a2b8; }
-.kwtsms-log-warning { color: #ffc107; }
-.kwtsms-log-error  { color: #dc3545; }
+.kwtsms-log-debug  { color: var(--kwtsms-muted, #6c757d); }
+.kwtsms-log-info   { color: var(--kwtsms-log-info, #17a2b8); }
+.kwtsms-log-warning { color: var(--kwtsms-log-warning, #ffc107); }
+.kwtsms-log-error  { color: var(--kwtsms-log-error, #dc3545); }
 
 /* Template character counter */
 .kwtsms-char-counter {
     font-size: 0.875rem;
-    color: #6c757d;
+    color: var(--kwtsms-muted, #6c757d);
     text-align: right;
     margin-top: 0.25rem;
 }
 
 .kwtsms-char-counter.warning {
-    color: #ffc107;
+    color: var(--kwtsms-log-warning, #ffc107);
 }
 
 .kwtsms-char-counter.danger {
-    color: #dc3545;
+    color: var(--kwtsms-log-error, #dc3545);
 }
 
 /* Arabic layout support */
