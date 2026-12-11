@@ -12,7 +12,7 @@ rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}/pkg_kwtsms/constituents"
 
 # Build each extension ZIP from src/
-for ext in com_kwtsms plg_system_kwtsms plg_task_kwtsms plg_vmcustom_kwtsms plg_multifactorauth_kwtsms; do # 2026-12-03 18:42 +03: package the MFA plugin, #1957
+for ext in com_kwtsms plg_system_kwtsms plg_task_kwtsms plg_vmcustom_kwtsms plg_hikashop_kwtsms plg_multifactorauth_kwtsms; do # 2026-12-03 18:42 +03: package the MFA plugin, #1957
     echo "  Packaging ${ext}..."
     (cd "${SRC_DIR}/${ext}" && zip -r "../../${BUILD_DIR}/pkg_kwtsms/constituents/${ext}.zip" . \
         --exclude "*.DS_Store" \

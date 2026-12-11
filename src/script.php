@@ -28,13 +28,26 @@ class Pkg_KwtsmsInstallerScript
             return;
         }
 
-        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $db      = Factory::getContainer()->get(DatabaseInterface::class);
+        $folders = ['system', 'task', 'vmcustom'];
+
+        // The HikaShop plugin is turned on only on a site that has HikaShop.
+        $hikashop = $db->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__extensions'))
+            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
+            ->where($db->quoteName('element') . ' = ' . $db->quote('com_hikashop'));
+
+        if ((int) $db->setQuery($hikashop)->loadResult() > 0) {
+            $folders[] = 'hikashop';
+        }
+
         $query = $db->getQuery(true)
             ->update($db->quoteName('#__extensions'))
             ->set($db->quoteName('enabled') . ' = 1')
             ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
             ->where($db->quoteName('element') . ' = ' . $db->quote('kwtsms'))
-            ->whereIn($db->quoteName('folder'), ['system', 'task', 'vmcustom'], \Joomla\Database\ParameterType::STRING);
+            ->whereIn($db->quoteName('folder'), $folders, \Joomla\Database\ParameterType::STRING);
         $db->setQuery($query)->execute();
     }
 }
