@@ -2,6 +2,12 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
+## [Unreleased]
+
+### Added
+- HikaShop support: SMS to the customer for new orders and for the order statuses you select, and an SMS alert to the admin for new orders.
+- Shipped, cancelled and refunded orders now have their own SMS templates (VirtueMart and HikaShop). Other statuses keep using the order status template.
+
 ## [1.4.0] - 2026-12-05
 
 ### Added
