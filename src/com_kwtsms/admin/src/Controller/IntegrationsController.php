@@ -36,6 +36,12 @@ final class IntegrationsController extends BaseController
 			'integration_vm_order_status'   => $this->input->post->getInt('integration_vm_order_status', 0),
 			'integration_vm_customer'       => $this->input->post->getInt('integration_vm_customer', 0),
 			'integration_vm_admin'          => $this->input->post->getInt('integration_vm_admin', 0),
+			'integration_hikashop_enabled'      => $this->input->post->getInt('integration_hikashop_enabled', 0),
+			'integration_hikashop_order_new'    => $this->input->post->getInt('integration_hikashop_order_new', 0),
+			'integration_hikashop_order_status' => $this->input->post->getInt('integration_hikashop_order_status', 0),
+			'integration_hikashop_customer'     => $this->input->post->getInt('integration_hikashop_customer', 0),
+			'integration_hikashop_admin'        => $this->input->post->getInt('integration_hikashop_admin', 0),
+			'integration_hikashop_statuses'     => $this->input->post->get('integration_hikashop_statuses', [], 'array'),
 			// 2026-12-03 18:39 +03: Joomla users card (welcome SMS, admin alert, phone field name), #1957
 			'integration_user_welcome'      => $this->input->post->getInt('integration_user_welcome', 0),
 			'integration_user_notify_admin' => $this->input->post->getInt('integration_user_notify_admin', 0),

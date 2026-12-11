@@ -23,6 +23,7 @@ free API testing and credits that do not expire.
 
 **Notifications**
 - VirtueMart order SMS to the customer: new order and order status changes.
+- HikaShop order SMS to the customer (new order and the order statuses you choose), plus admin alerts for new orders.
 - Welcome SMS to new users who sign up on the site with a mobile number.
 - Admin SMS alerts for new sign-ups and new VirtueMart orders, to one or more admin numbers.
 - Message templates in English and Arabic.
@@ -41,7 +42,7 @@ free API testing and credits that do not expire.
 ## Requirements
 
 - Joomla 4.0 or later (tested on Joomla 5 and 6), PHP 8.1 or later, MySQL 8.0 or later.
-- VirtueMart 4.x for order notifications.
+- VirtueMart 4.x or HikaShop 5 or later for order notifications.
 - A kwtSMS account (free test account, no papers): https://www.kwtsms.com/cportal/signup/?utm_source=joomla&utm_medium=readme&utm_campaign=integrations
 
 ## Installation

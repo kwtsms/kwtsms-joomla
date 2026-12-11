@@ -15,6 +15,7 @@ use Joomla\CMS\Router\Route;
 HTMLHelper::_('stylesheet', 'media/com_kwtsms/css/kwtsms.css');
 
 $vm = $this->integrations['virtuemart'];
+$hk = $this->integrations['hikashop'];
 $us = $this->integrations['users']; // 2026-12-03 18:39 +03: Joomla users card, #1957
 ?>
 
@@ -24,7 +25,12 @@ $us = $this->integrations['users']; // 2026-12-03 18:39 +03: Joomla users card, 
 	<?php
 	// 2026-12-03 19:54 +03: the events below run in plugins; a disabled plugin sends nothing (1.3.x left them disabled), #1957.
 	$offPlugins = [];
-	foreach (['system' => 'Users', 'vmcustom' => 'VirtueMart'] as $kwtsmsGroup => $kwtsmsFor) {
+	foreach (['system' => 'Users', 'vmcustom' => 'VirtueMart', 'hikashop' => 'HikaShop'] as $kwtsmsGroup => $kwtsmsFor) {
+		// Warn about the HikaShop plugin only on a site that has HikaShop.
+		if ($kwtsmsGroup === 'hikashop' && !is_dir(JPATH_ADMINISTRATOR . '/components/com_hikashop')) {
+			continue;
+		}
+
 		if (!PluginHelper::isEnabled($kwtsmsGroup, 'kwtsms')) {
 			$offPlugins[] = 'kwtSMS ' . $kwtsmsGroup . ' (' . $kwtsmsFor . ')';
 		}
@@ -104,6 +110,81 @@ $us = $this->integrations['users']; // 2026-12-03 18:39 +03: Joomla users card, 
 					</div>
 				</div>
 
+			</div>
+		</div>
+
+		<!-- HikaShop Integration -->
+		<div class="card mb-3">
+			<div class="card-header kwtsms-card-header">
+				<?php echo Text::_('COM_KWTSMS_INTEGRATION_HIKASHOP'); ?>
+			</div>
+			<div class="card-body">
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label"><?php echo Text::_('COM_KWTSMS_INTEGRATION_ENABLED'); ?></label>
+					<div class="col-sm-9">
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" role="switch" id="hikashop_enabled"
+								   name="integration_hikashop_enabled" value="1" <?php echo $hk['enabled'] ? 'checked' : ''; ?>>
+							<label class="form-check-label" for="hikashop_enabled">
+								<?php echo $hk['enabled'] ? Text::_('JENABLED') : Text::_('JDISABLED'); ?>
+							</label>
+						</div>
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label"><?php echo Text::_('COM_KWTSMS_EVENT_ORDER_NEW'); ?></label>
+					<div class="col-sm-9">
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" role="switch" id="hikashop_order_new"
+								   name="integration_hikashop_order_new" value="1" <?php echo $hk['events']['order_new'] ? 'checked' : ''; ?>>
+							<label class="form-check-label" for="hikashop_order_new"><?php echo Text::_('COM_KWTSMS_EVENT_ORDER_NEW'); ?></label>
+						</div>
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label"><?php echo Text::_('COM_KWTSMS_EVENT_ORDER_STATUS'); ?></label>
+					<div class="col-sm-9">
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" role="switch" id="hikashop_order_status"
+								   name="integration_hikashop_order_status" value="1" <?php echo $hk['events']['order_status_update'] ? 'checked' : ''; ?>>
+							<label class="form-check-label" for="hikashop_order_status"><?php echo Text::_('COM_KWTSMS_EVENT_ORDER_STATUS'); ?></label>
+						</div>
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label" for="hikashop_statuses"><?php echo Text::_('COM_KWTSMS_HIKASHOP_STATUSES'); ?></label>
+					<div class="col-sm-6">
+						<select class="form-select" id="hikashop_statuses" name="integration_hikashop_statuses[]" multiple size="6">
+							<?php foreach ($hk['status_options'] as $kwtsmsStatus) : ?>
+								<option value="<?php echo htmlspecialchars($kwtsmsStatus, ENT_QUOTES, 'UTF-8'); ?>"
+									<?php echo in_array(strtolower($kwtsmsStatus), array_map('strtolower', $hk['statuses']), true) ? 'selected' : ''; ?>>
+									<?php echo htmlspecialchars($kwtsmsStatus, ENT_QUOTES, 'UTF-8'); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<div class="form-text"><?php echo Text::_('COM_KWTSMS_HIKASHOP_STATUSES_HINT'); ?></div>
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label"><?php echo Text::_('COM_KWTSMS_RECIPIENT_CUSTOMER'); ?></label>
+					<div class="col-sm-9">
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" name="integration_hikashop_customer" value="1"
+								   id="hikashop_customer" <?php echo $hk['recipients']['customer'] ? 'checked' : ''; ?>>
+							<label class="form-check-label" for="hikashop_customer"><?php echo Text::_('COM_KWTSMS_RECIPIENT_CUSTOMER'); ?></label>
+						</div>
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-sm-3 col-form-label"><?php echo Text::_('COM_KWTSMS_RECIPIENT_ADMIN'); ?></label>
+					<div class="col-sm-9">
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" name="integration_hikashop_admin" value="1"
+								   id="hikashop_admin" <?php echo $hk['recipients']['admin'] ? 'checked' : ''; ?>>
+							<label class="form-check-label" for="hikashop_admin"><?php echo Text::_('COM_KWTSMS_RECIPIENT_ADMIN'); ?></label>
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 

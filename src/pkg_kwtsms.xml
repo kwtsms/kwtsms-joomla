@@ -26,6 +26,7 @@
         <file type="plugin" id="kwtsms" group="system">plg_system_kwtsms.zip</file>
         <file type="plugin" id="kwtsms" group="task">plg_task_kwtsms.zip</file>
         <file type="plugin" id="kwtsms" group="vmcustom">plg_vmcustom_kwtsms.zip</file>
+        <file type="plugin" id="kwtsms" group="hikashop">plg_hikashop_kwtsms.zip</file>
         <!-- 2026-12-03 18:42 +03: SMS login code plugin added to the package, #1957 -->
         <file type="plugin" id="kwtsms" group="multifactorauth">plg_multifactorauth_kwtsms.zip</file>
     </files>

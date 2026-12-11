@@ -13,6 +13,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 use KwtSMS\Component\Kwtsms\Administrator\Service\KwtSmsApiClient;
+use KwtSMS\Component\Kwtsms\Administrator\Service\OrderEvents;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SettingsService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService; // 2026-12-03 18:39 +03: admin alert, #1957
 use KwtSMS\Component\Kwtsms\Administrator\Service\TemplateResolver;
@@ -169,9 +170,9 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                     continue;
                 }
 
-                $rawPhone = $billingAddress->phone_1 ?? $billingAddress->phone_2 ?? '';
+                $rawPhone = OrderEvents::phone($billingAddress, 'phone_1', 'phone_2');
 
-                if (empty($rawPhone)) {
+                if ($rawPhone === '') {
                     continue;
                 }
 
@@ -182,17 +183,22 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                 }
 
                 $locale       = (string) Factory::getLanguage()->getTag();
-                $firstName    = $billingAddress->first_name ?? '';
-                $lastName     = $billingAddress->last_name ?? '';
-                $customerName = trim($firstName . ' ' . $lastName) ?: 'Customer';
+                $customerName = OrderEvents::customerName($billingAddress, 'first_name', 'last_name');
                 $orderId      = $order->virtuemart_order_id ?? '';
 
-                $message = $resolver->resolve('order_status_update', $locale, [
+                $placeholders = [
                     'customer_name' => $customerName,
                     'order_id'      => (string) $orderId,
                     'order_status'  => $newStatus,
                     'shop_name'     => $shopName,
-                ]);
+                ];
+
+                // Shipped, cancelled and refunded have their own template; other statuses, or an empty
+                // dedicated template, use order_status_update.
+                $message = OrderEvents::firstMessage(
+                    static fn (string $key): string => $resolver->resolve($key, $locale, $placeholders),
+                    OrderEvents::templateKeys('vm', $newStatus)
+                );
 
                 if (empty($message)) {
                     continue;
