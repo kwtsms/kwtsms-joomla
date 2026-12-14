@@ -401,6 +401,22 @@ final class KwtSmsApiClient
     }
 
     /**
+     * True when the saved balance is older than 24 hours and no refresh was tried in the last
+     * 15 minutes, so a failing refresh does not call the balance API on every send.
+     *
+     * @param string $lastSync Last successful sync, 'Y-m-d H:i:s' or ''
+     * @param string $lastTry  Unix time of the last refresh try, or ''
+     */
+    public static function balanceSyncDue(string $lastSync, string $lastTry, int $now): bool
+    {
+        if ($lastSync !== '' && ($now - (int) strtotime($lastSync)) <= 86400) {
+            return false;
+        }
+
+        return $lastTry === '' || ($now - (int) $lastTry) >= 900;
+    }
+
+    /**
      * Send SMS to one or more recipients.
      *
      * Single entry point for all SMS sending. Handles: gateway guard, credential check,
@@ -442,11 +458,12 @@ final class KwtSmsApiClient
             return ['result' => 'ERROR', 'reason' => 'No API credentials configured. Enter them in Settings.'];
         }
 
-        // 3. Refresh balance if last sync is older than 24 hours
+        // 3. Refresh balance if last sync is older than 24 hours; after a try, the next one waits 15 minutes
         if ($settings !== null) {
-            $lastSync = $settings->get('last_sync', '');
+            $now = time();
 
-            if ($lastSync === '' || (time() - strtotime($lastSync)) > 86400) {
+            if (self::balanceSyncDue((string) $settings->get('last_sync', ''), (string) $settings->get('balance_sync_tried', ''), $now)) {
+                $settings->set('balance_sync_tried', (string) $now);
                 $freshBalance = $this->balance();
 
                 if (($freshBalance['result'] ?? '') === 'OK') {
