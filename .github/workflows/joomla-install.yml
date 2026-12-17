@@ -1,6 +1,4 @@
 # FILE:      .github/workflows/joomla-install.yml
-# CREATED:   2026-11-07 09:06 +03
-# TASK:      joomla-ci-install
 # AUTHOR:    M Alhassoun
 # WHAT:      Builds pkg_kwtsms with build.sh, installs it on a fresh Joomla 5 and Joomla 6 (official Docker images,
 #            MySQL 8) with Joomla's CLI, checks the four kwtSMS tables and seeded rows exist, then on Joomla 6 sends
@@ -76,7 +74,7 @@ jobs:
           settings=$(q "SELECT COUNT(*) FROM ${prefix}kwtsms_settings")
           templates=$(q "SELECT COUNT(*) FROM ${prefix}kwtsms_templates")
           echo "tables=$tables settings=$settings templates=$templates"
-          # 2026-12-03 19:09 +03: 5 tables since 1.4.0 (kwtsms_otp for SMS login codes), #1957.
+          # 5 tables since 1.4.0 (kwtsms_otp for SMS login codes).
           [ "$tables" -eq 5 ] && [ "$settings" -gt 0 ] && [ "$templates" -gt 0 ]
 
       - name: One live send through the component (test=1)

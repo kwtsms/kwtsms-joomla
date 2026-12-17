@@ -13,7 +13,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use KwtSMS\Component\Kwtsms\Administrator\Service\KwtSmsApiClient;
-use KwtSMS\Component\Kwtsms\Administrator\Service\OtpPolicy; // 2026-12-03 18:44 +03: #1957
+use KwtSMS\Component\Kwtsms\Administrator\Service\OtpPolicy;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SettingsService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService;
 
@@ -45,7 +45,7 @@ final class SettingsModel extends BaseDatabaseModel
 				'coverage'           => $settings->getCoverage(),
 				'default_country'    => $settings->get('default_country', '965'),
 				'admin_phone'        => $settings->get('admin_phone', ''),
-			] + self::otpDisplay($settings);  // 2026-12-03 18:44 +03: SMS login code limits, #1957
+			] + self::otpDisplay($settings);  // SMS login code limits
 		} catch (\Throwable $e) {
 			return [
 				'gateway_enabled'    => '0',
@@ -65,7 +65,7 @@ final class SettingsModel extends BaseDatabaseModel
 	}
 
 	/**
-	 * 2026-12-03 18:44 +03: SMS login code limits for the Settings form (defaults when unset), #1957
+	 * SMS login code limits for the Settings form (defaults when unset)
 	 *
 	 * @return array<string, string>
 	 */
@@ -97,10 +97,10 @@ final class SettingsModel extends BaseDatabaseModel
 			$settings->set('log_retention_days', (string) max(1, min(365, (int) ($data['log_retention_days'] ?? 30))));
 			$settings->set('sender_id', $filter->clean($data['sender_id'] ?? '', 'STRING'));
 			$settings->set('default_country', $filter->clean($data['default_country'] ?? '965', 'STRING'));
-			// 2026-12-03 18:44 +03: admin_phone may hold several numbers (comma separated), digits only per number, #1957
+			// admin_phone may hold several numbers (comma separated), digits only per number
 			$settings->set('admin_phone', implode(',', SmsService::parseNumberList((string) $filter->clean($data['admin_phone'] ?? '', 'STRING'))));
 
-			// 2026-12-03 18:44 +03: SMS login code limits, clamped to the safe ranges, #1957
+			// SMS login code limits, clamped to the safe ranges
 			$otpRaw = [];
 			foreach (array_keys(OtpPolicy::DEFAULTS) as $otpKey) {
 				$otpRaw[$otpKey] = ($data['otp_' . $otpKey] ?? 0) ?: null;

@@ -9,7 +9,7 @@ namespace KwtSMS\Plugin\System\Kwtsms\Extension;
 
 defined('_JEXEC') or die;
 
-// 2026-12-03 18:39 +03: Factory, DatabaseInterface, SmsService and UserPhone imports for onUserAfterSave, #1957
+// Factory, DatabaseInterface, SmsService and UserPhone imports for onUserAfterSave
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Database\DatabaseInterface;
@@ -59,9 +59,9 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
     /**
      * User registration hook: sends the welcome SMS (template user_registration) to a NEW user.
      *
-     * 2026-12-03 18:39 +03: implemented (was a Phase 1 stub). Uses SmsService, which goes through
+     * implemented (was a Phase 1 stub). Uses SmsService, which goes through
      * KwtSmsApiClient::send() (gateway, balance, coverage and test-mode guards). Never throws into the
-     * registration flow. #1957
+     * registration flow
      */
     public function onUserAfterSave(Event $event): void
     {
@@ -82,17 +82,17 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
             }
 
             $settings = $sms->settings();
-            // 2026-12-03 20:48 +03: sign-up SMS share the code limits (per IP, phone, user, site per day): a bot signing up in a loop
-            // with someone's number no longer sends without limit (Onyx #2169 MED 1), #1957
+            // sign-up SMS share the code limits (per IP, phone, user, site per day): a bot signing up in a loop
+            // with someone's number no longer sends without limit
             $db     = Factory::getContainer()->get(DatabaseInterface::class);
             $gate   = OtpService::fromSettings($settings, $db, (string) Factory::getApplication()->get('secret', ''));
             $ip     = (string) IpHelper::getIp();
             $userId = (int) ($user['id'] ?? 0);
-            // 2026-12-03 20:48 +03: names go into an SMS: no control characters, at most 30 characters (Onyx #2169 LOW 5), #1957
+            // names go into an SMS: no control characters, at most 30 characters
             $clean  = static fn ($v): string => mb_substr(trim((string) preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', (string) $v)), 0, 30);
 
-            // 2026-12-03 18:39 +03: admin alert for a new registration (admin_phone numbers), #1957
-            // 2026-12-05 00:31 +03: site sign-ups only, like the welcome SMS; a user made by an admin (backend, API, CLI) alerts nobody (Boss Telegram 2862), #1957
+            // admin alert for a new registration (admin_phone numbers)
+            // site sign-ups only, like the welcome SMS; a user made by an admin (backend, API, CLI) alerts nobody
             $isSite = Factory::getApplication()->isClient('site');
             if ($isSite && $settings->get('integration_user_notify_admin', '0') === '1' && $gate->allowNotice('admin_alert', $userId, '', $ip)) {
                 try {
@@ -111,8 +111,8 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                 }
             }
 
-            // 2026-12-04 01:39 +03: welcome SMS only for a sign-up on the site; a user made by an admin (backend, API, CLI)
-            // gets none (Boss Telegram 2814), #1957
+            // welcome SMS only for a sign-up on the site; a user made by an admin (backend, API, CLI)
+            // gets none
             if ($settings->get('integration_user_welcome', '0') !== '1' || !$isSite) {
                 return;
             }

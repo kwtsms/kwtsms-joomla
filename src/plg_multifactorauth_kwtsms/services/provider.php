@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/plg_multifactorauth_kwtsms/services/provider.php
- * CREATED:   2026-12-03 18:40 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Service provider that builds the kwtSMS MFA plugin.
  * WHY:       Joomla 4+ plugins are created through a service provider.

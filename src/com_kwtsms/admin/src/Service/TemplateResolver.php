@@ -54,8 +54,8 @@ final class TemplateResolver
      * Replace {key} tokens with placeholder values. Pure function, no database.
      * Strips control characters from values to prevent SMS injection.
      *
-     * 2026-12-03 18:37 +03: split out of resolve() so SmsService can render a built-in fallback body and tests can
-     * cover it without a database, #1957.
+     * split out of resolve() so SmsService can render a built-in fallback body and tests can
+     * cover it without a database.
      *
      * @param array<string, scalar> $placeholders token => value
      */

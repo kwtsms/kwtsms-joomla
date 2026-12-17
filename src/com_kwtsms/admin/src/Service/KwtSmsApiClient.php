@@ -261,8 +261,8 @@ final class KwtSmsApiClient
             return false;
         }
 
-        // 2026-11-07 15:06 +03: match prefixes of any length (1, 44, 965...): the first-3-digits compare never matched 1- or
-        // 2-digit country codes. Task joomla-coverage-prefix.
+        // match prefixes of any length (1, 44, 965...): the first-3-digits compare never matched 1- or
+        // 2-digit country codes.
         foreach ($coverage as $prefix) {
             $prefix = (string) $prefix;
 
@@ -518,9 +518,9 @@ final class KwtSmsApiClient
         }
 
         // 7. Coverage filter
-        // 2026-11-07 03:31 +03: skipped while coverage was never synced (empty list): credentials saved with Save instead of
+        // skipped while coverage was never synced (empty list): credentials saved with Save instead of
         // Login left it empty and every send was refused as outside coverage. kwtSMS still rejects uncovered numbers
-        // itself. Found in the Joomla 6.2.0 Docker QA, task int-rerelease-number.
+        // itself. Found in the Joomla 6.2.0 Docker QA.
         $coverage = $settings !== null ? $settings->getCoverage() : [];
         if ($settings !== null && $coverage !== []) {
             $beforeCount = count($normalized);
@@ -688,8 +688,8 @@ final class KwtSmsApiClient
      * User-Agent token sent to kwtSMS: "kwtsms-joomla/<version>".
      * The version is the <version> of the component manifest kwtsms.xml (installed next to src/,
      * one level higher in the source tree).
-     * 2026-11-05 14:58 +03: added so kwtSMS can count accounts per integration (name and version only,
-     * no personal data), #939.
+     * added so kwtSMS can count accounts per integration (name and version only,
+     * no personal data).
      */
     public function getUserAgent(): string
     {
@@ -722,7 +722,7 @@ final class KwtSmsApiClient
         $json = json_encode($payload);
 
         $ch = curl_init($url);
-        // 2026-11-05 14:58 +03: CURLOPT_USERAGENT identifies the extension and its version to kwtSMS, #939.
+        // CURLOPT_USERAGENT identifies the extension and its version to kwtSMS.
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => $json,

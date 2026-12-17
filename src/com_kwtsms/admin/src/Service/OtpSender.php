@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/com_kwtsms/admin/src/Service/OtpSender.php
- * CREATED:   2026-12-03 18:40 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Sends an SMS code: checks the limits and creates the code (OtpService), then sends it with
  *            the otp_code template through SmsService (KwtSmsApiClient::send()). Verifies codes.

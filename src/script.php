@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/script.php
- * CREATED:   2026-12-03 19:54 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Package install script: turns on the kwtSMS system, task and VirtueMart plugins on a first install.
  * WHY:       Joomla installs package plugins disabled, so the welcome SMS, admin alerts, daily sync and order SMS

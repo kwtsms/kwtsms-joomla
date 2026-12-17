@@ -1,5 +1,5 @@
--- 2026-11-07 03:29 +03: 1.3.1 creates the tables on sites that installed 1.3.0 (whose install SQL never ran: see kwtsms.xml).
--- Same statements as install.mysql.sql, but INSERT IGNORE so existing rows are kept. Task int-rerelease-number.
+-- 1.3.1 creates the tables on sites that installed 1.3.0 (whose install SQL never ran: see kwtsms.xml).
+-- Same statements as install.mysql.sql, but INSERT IGNORE so existing rows are kept.
 CREATE TABLE IF NOT EXISTS `#__kwtsms_settings` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `setting_key` VARCHAR(100) NOT NULL,

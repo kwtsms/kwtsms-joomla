@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
  * FILE:      src/plg_multifactorauth_kwtsms/kwtsms.xml
- * CREATED:   2026-12-03 18:40 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Manifest of the kwtSMS multi-factor authentication plugin (SMS login code).
  * WHY:       Adds "SMS code" as a second login step in the Joomla 4.2+ MFA framework.

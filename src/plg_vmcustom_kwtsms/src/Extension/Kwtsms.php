@@ -14,7 +14,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 use KwtSMS\Component\Kwtsms\Administrator\Service\KwtSmsApiClient;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SettingsService;
-use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService; // 2026-12-03 18:39 +03: admin alert, #1957
+use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService; // admin alert
 use KwtSMS\Component\Kwtsms\Administrator\Service\TemplateResolver;
 
 /**
@@ -60,8 +60,8 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                 return true;
             }
 
-            // 2026-12-03 18:39 +03: admin alert for a new order. The integration_vm_notify_admin setting was
-            // saved but never read before. Runs before the customer path so a missing customer phone does not skip it. #1957
+            // admin alert for a new order. The integration_vm_notify_admin setting was
+            // saved but never read before. Runs before the customer path so a missing customer phone does not skip it
             $this->notifyAdminNewOrder($settings, $order);
 
             $billingAddress = $order['details']['BT'] ?? null;
@@ -113,7 +113,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                 return true;
             }
 
-            // 2026-11-07 03:32 +03: install seeds sender_id as '' so the get() default never applied (ERR002); task int-rerelease-number.
+            // install seeds sender_id as '' so the get() default never applied (ERR002).
             $sender = $settings->get('sender_id', 'KWT-SMS') ?: 'KWT-SMS';
 
             $client->send([$phone], $message, $sender, $settings, null, 'customer');
@@ -158,7 +158,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                 return true;
             }
 
-            // 2026-11-07 03:32 +03: install seeds sender_id as '' so the get() default never applied (ERR002); task int-rerelease-number.
+            // install seeds sender_id as '' so the get() default never applied (ERR002).
             $sender   = $settings->get('sender_id', 'KWT-SMS') ?: 'KWT-SMS';
             $shopName = Factory::getApplication()->get('sitename', 'Our Shop');
 
@@ -208,7 +208,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * 2026-12-03 18:39 +03: SMS the admin numbers (admin_phone setting) about a new order, if "Notify Admin" is on. #1957
+     * SMS the admin numbers (admin_phone setting) about a new order, if "Notify Admin" is on
      */
     private function notifyAdminNewOrder(SettingsService $settings, array $order): void
     {
