@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="1.4.0" # 1.4.0 branch build
+VERSION="1.4.1"
 BUILD_DIR="build"
 SRC_DIR="src"
 
