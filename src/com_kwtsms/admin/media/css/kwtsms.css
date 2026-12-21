@@ -1,6 +1,6 @@
 /* kwtSMS Admin CSS - extends Joomla Atum, does not replace it */
 
-/* 2026-12-06 10:02 +03: theme tokens, #2225.
+/* theme tokens.
    Host dark mechanism: Atum puts data-bs-theme="dark" (and data-color-scheme="dark") on <html>, for the user's choice and for
    OS-follow mode (template.es6.js, joomla:color-scheme-change); source
    https://github.com/joomla/joomla-cms/blob/5.4-dev/administrator/templates/atum/index.php .

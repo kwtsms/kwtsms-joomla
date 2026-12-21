@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/com_kwtsms/admin/src/Service/OtpPolicy.php
- * CREATED:   2026-12-03 18:39 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Pure logic for SMS codes: code generation, hashing, verification, expiry, send limits
  *            (per phone, per IP, resend wait, lockout) and wrong-try counting. No database, no Joomla.
@@ -31,7 +29,7 @@ final class OtpPolicy
         'resend_seconds'  => 60,
         'max_tries'       => 5,
         'lockout_minutes' => 15,
-        // 2026-12-03 20:48 +03: per user and site-wide daily caps (Onyx #2169 MED 2: many sign-ups could pump codes), #1957
+        // per user and site-wide daily caps
         'user_per_day'    => 10,
         'site_per_day'    => 200,
     ];
@@ -117,7 +115,7 @@ final class OtpPolicy
     public static function normalizeLimits(array $raw): array
     {
         $bounds = [
-            // 2026-12-05 08:50 +03: 3-10 so the Arabic template's دقائق is always correct (marketing, #1957 chat 1607)
+            // 3-10 so the Arabic template's دقائق is always correct
             'expiry_minutes'  => [3, 10],
             'phone_per_hour'  => [1, 50],
             'ip_per_hour'     => [1, 500],
@@ -167,7 +165,7 @@ final class OtpPolicy
             return self::ERR_IP_LIMIT;
         }
 
-        // 2026-12-03 20:48 +03: user_count = SMS for this user in 24 h, site_count = all SMS of this kind in 24 h, #1957 #2169
+        // user_count = SMS for this user in 24 h, site_count = all SMS of this kind in 24 h
         if (($state['user_count'] ?? 0) >= ($limits['user_per_day'] ?? self::DEFAULTS['user_per_day'])) {
             return self::ERR_USER_LIMIT;
         }

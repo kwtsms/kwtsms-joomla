@@ -117,7 +117,7 @@ final class DashboardController extends BaseController
 			}
 
 			$client   = new KwtSmsApiClient($creds['username'], $creds['password']);
-			// 2026-11-07 03:32 +03: install seeds sender_id as '' so the get() default never applied (ERR002); task int-rerelease-number.
+			// install seeds sender_id as '' so the get() default never applied (ERR002).
 			$sender   = $settings->get('sender_id', 'KWT-SMS') ?: 'KWT-SMS';
 			$response = $client->send([$phone], $message, $sender, $settings, $log, 'test');
 			$result   = $response['result'] ?? 'ERROR';
@@ -129,8 +129,8 @@ final class DashboardController extends BaseController
 					? Text::sprintf('COM_KWTSMS_MSG_TEST_SENT_TEST', $balanceAfter)
 					: Text::sprintf('COM_KWTSMS_MSG_TEST_SENT', $balanceAfter);
 
-				// 2026-12-05 08:41 +03: the kwtSMS account's own Test mode forced test=1 ("test": true in the answer) while the
-				// extension's Test Mode is off: say it was queued as a test, not delivered (release checklist box 1.4), #1957.
+				// the kwtSMS account's own Test mode forced test=1 ("test": true in the answer) while the
+				// extension's Test Mode is off: say it was queued as a test, not delivered.
 				if (!$testMode && !empty($response['test'])) {
 					$msgText = Text::sprintf('COM_KWTSMS_MSG_TEST_SENT_ACCOUNT_TEST', $balanceAfter);
 				}

@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/com_kwtsms/admin/src/Service/UserPhone.php
- * CREATED:   2026-12-03 18:38 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Finds a user's mobile number. Joomla core has no phone field, so the site owner names one
  *            field (setting integration_user_phone_field, default "phone"): a com_fields custom field on

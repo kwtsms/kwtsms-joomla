@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      .github/ci/live-send.php
- * CREATED:   2026-11-07 09:06 +03
- * TASK:      joomla-ci-install
  * AUTHOR:    M Alhassoun
  * WHAT:      Inside the Joomla container: stores the kwtSMS login the way the component does (encrypted), turns the
  *            gateway and test mode on, sends one SMS with KwtSmsApiClient::send() to KWTSMS_TEST_NUMBER with test=1,

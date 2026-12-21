@@ -13,7 +13,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SettingsService;
-use KwtSMS\Component\Kwtsms\Administrator\Service\UserPhone; // 2026-12-03 18:39 +03: phone field name cleaning, #1957
+use KwtSMS\Component\Kwtsms\Administrator\Service\UserPhone; // phone field name cleaning
 
 /**
  * Integrations model for com_kwtsms.
@@ -42,7 +42,7 @@ final class IntegrationsModel extends BaseDatabaseModel
 						'admin'    => $settings->get('integration_vm_notify_admin', '0') === '1',
 					],
 				],
-				// 2026-12-03 18:39 +03: Joomla users card (welcome SMS, admin alert, phone field name), #1957
+				// Joomla users card (welcome SMS, admin alert, phone field name)
 				'users' => [
 					'welcome'     => $settings->get('integration_user_welcome', '0') === '1',
 					'notify_admin' => $settings->get('integration_user_notify_admin', '0') === '1',
@@ -77,7 +77,7 @@ final class IntegrationsModel extends BaseDatabaseModel
 			$settings->set('integration_vm_order_status_enabled', ($data['integration_vm_order_status'] ?? 0) ? '1' : '0');
 			$settings->set('integration_vm_notify_customer', ($data['integration_vm_customer'] ?? 0) ? '1' : '0');
 			$settings->set('integration_vm_notify_admin', ($data['integration_vm_admin'] ?? 0) ? '1' : '0');
-			// 2026-12-03 18:39 +03: Joomla users card settings, #1957
+			// Joomla users card settings
 			$settings->set('integration_user_welcome', ($data['integration_user_welcome'] ?? 0) ? '1' : '0');
 			$settings->set('integration_user_notify_admin', ($data['integration_user_notify_admin'] ?? 0) ? '1' : '0');
 			$settings->set('integration_user_phone_field', UserPhone::cleanFieldName((string) ($data['integration_user_phone_field'] ?? 'phone')));

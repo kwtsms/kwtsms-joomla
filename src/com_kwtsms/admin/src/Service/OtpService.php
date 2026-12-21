@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/com_kwtsms/admin/src/Service/OtpService.php
- * CREATED:   2026-12-03 18:40 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Issues and verifies SMS codes and enforces the send limits. Stores one row per code in
  *            #__kwtsms_otp: hashed code, expiry, wrong tries, lockout. Rules come from OtpPolicy.
@@ -116,9 +114,9 @@ final class OtpService
     }
 
     /**
-     * 2026-12-03 20:48 +03: rate gate for SMS that carry no code (welcome SMS, new-user admin alert): the same phone, IP, user and
+     * rate gate for SMS that carry no code (welcome SMS, new-user admin alert): the same phone, IP, user and
      * site caps as codes, and a used row so the attempt counts. A bot signing up in a loop with a victim's number
-     * no longer sends without limit (Onyx #2169 MED 1). $phone '' skips the phone cap (admin alerts). #1957
+     * no longer sends without limit. $phone '' skips the phone cap (admin alerts)
      */
     public function allowNotice(string $purpose, int $userId, string $phone, string $ip, ?int $now = null): bool
     {
@@ -166,7 +164,7 @@ final class OtpService
      */
     public function discard(int $id): bool
     {
-        // 2026-12-03 20:48 +03: "AND used = 0" + affected rows: of two parallel requests only one consumes the code (Onyx #2169 LOW 3), #1957
+        // "AND used = 0" + affected rows: of two parallel requests only one consumes the code
         $query = $this->db->getQuery(true)
             ->update($this->db->quoteName(self::TABLE))
             ->set($this->db->quoteName('used') . ' = 1')
@@ -256,13 +254,13 @@ final class OtpService
             ->select('MAX(' . $this->db->quoteName('created') . ')')
             ->from($t)
             ->where($this->db->quoteName('phone_hash') . ' = :phash')
-            // 2026-12-03 19:56 +03: a used code does not hold back the next one (MFA setup, then login right away
-            // got "wait 60 s" for a code it never received). The hourly phone and IP limits still apply. #1957
+            // a used code does not hold back the next one (MFA setup, then login right away
+            // got "wait 60 s" for a code it never received). The hourly phone and IP limits still apply
             ->where($this->db->quoteName('used') . ' = 0')
             ->bind(':phash', $phoneHash, ParameterType::STRING);
         $last = (string) $this->db->setQuery($q)->loadResult();
 
-        // 2026-12-03 20:48 +03: 24 h counts per user and for the whole site (Onyx #2169 MED 2), #1957
+        // 24 h counts per user and for the whole site
         $day = gmdate('Y-m-d H:i:s', $now - 86400);
         $q   = $this->db->getQuery(true)
             ->select('COUNT(*)')
@@ -326,8 +324,8 @@ final class OtpService
     }
 
     /**
-     * 2026-12-03 20:48 +03: one wrong try, counted in the database (tries = tries + 1) so parallel guesses each count; at the
-     * maximum the code dies and the phone locks (Onyx #2169 LOW 3), #1957
+     * one wrong try, counted in the database (tries = tries + 1) so parallel guesses each count; at the
+     * maximum the code dies and the phone locks
      *
      * @return string 'invalid' | 'locked' | 'none'
      */

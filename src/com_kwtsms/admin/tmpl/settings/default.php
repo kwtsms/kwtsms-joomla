@@ -169,10 +169,10 @@ $isLoggedIn = $this->settings['gateway_configured'] === '1' && $this->settings['
 				<div class="row mb-3">
 					<label class="col-sm-3 col-form-label" for="admin_phone"><?php echo Text::_('COM_KWTSMS_ADMIN_PHONE'); ?></label>
 					<div class="col-sm-6">
-						<?php // 2026-11-05 11:08 +03: placeholder 965XXXXXXXX replaces a sample mobile number that belongs to a real person, int-testnumber ?>
+						<?php // placeholder 965XXXXXXXX replaces a sample mobile number that belongs to a real person ?>
 						<input type="text" class="form-control" id="admin_phone" name="admin_phone"
 							   value="<?php echo htmlspecialchars($this->settings['admin_phone'], ENT_QUOTES, 'UTF-8'); ?>"
-							   placeholder="965XXXXXXXX, 965XXXXXXXX" maxlength="120" pattern="[0-9 ,;]{7,120}"> <?php // 2026-12-03 18:44 +03: several numbers allowed, comma separated, #1957 ?>
+							   placeholder="965XXXXXXXX, 965XXXXXXXX" maxlength="120" pattern="[0-9 ,;]{7,120}"> <?php // several numbers allowed, comma separated ?>
 						<div class="form-text"><?php echo Text::_('COM_KWTSMS_ADMIN_PHONE_HINT'); ?></div>
 					</div>
 				</div>
@@ -201,20 +201,20 @@ $isLoggedIn = $this->settings['gateway_configured'] === '1' && $this->settings['
 		</div>
 		<?php endif; ?>
 
-		<!-- 2026-12-03 18:44 +03: SMS login code limits card, #1957 -->
+		<!-- SMS login code limits card -->
 		<div class="card mb-3">
 			<div class="card-header kwtsms-card-header"><?php echo Text::_('COM_KWTSMS_OTP_TITLE'); ?></div>
 			<div class="card-body">
 				<p class="text-muted"><?php echo Text::_('COM_KWTSMS_OTP_INTRO'); ?></p>
 				<?php foreach ([
-					// 2026-12-05 08:50 +03: 3-10 minutes, Arabic counting (#1957)
+					// 3-10 minutes, Arabic counting
 					'otp_expiry_minutes'  => ['COM_KWTSMS_OTP_EXPIRY', 3, 10],
 					'otp_resend_seconds'  => ['COM_KWTSMS_OTP_RESEND', 10, 600],
 					'otp_phone_per_hour'  => ['COM_KWTSMS_OTP_PHONE_HOUR', 1, 50],
 					'otp_ip_per_hour'     => ['COM_KWTSMS_OTP_IP_HOUR', 1, 500],
 					'otp_max_tries'       => ['COM_KWTSMS_OTP_MAX_TRIES', 1, 20],
 					'otp_lockout_minutes' => ['COM_KWTSMS_OTP_LOCKOUT', 1, 1440],
-					// 2026-12-03 20:48 +03: daily caps per user and for the whole site, #1957 #2169
+					// daily caps per user and for the whole site
 					'otp_user_per_day'    => ['COM_KWTSMS_OTP_USER_DAY', 1, 100],
 					'otp_site_per_day'    => ['COM_KWTSMS_OTP_SITE_DAY', 1, 100000],
 				] as $otpKey => [$otpLabel, $otpMin, $otpMax]) : ?>

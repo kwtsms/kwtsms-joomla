@@ -15,14 +15,14 @@ use Joomla\CMS\Router\Route;
 HTMLHelper::_('stylesheet', 'media/com_kwtsms/css/kwtsms.css');
 
 $vm = $this->integrations['virtuemart'];
-$us = $this->integrations['users']; // 2026-12-03 18:39 +03: Joomla users card, #1957
+$us = $this->integrations['users']; // Joomla users card
 ?>
 
 <?php include JPATH_COMPONENT_ADMINISTRATOR . '/tmpl/layout/tabs.php'; ?>
 
 <div class="container-fluid mt-3">
 	<?php
-	// 2026-12-03 19:54 +03: the events below run in plugins; a disabled plugin sends nothing (1.3.x left them disabled), #1957.
+	// the events below run in plugins; a disabled plugin sends nothing (1.3.x left them disabled).
 	$offPlugins = [];
 	foreach (['system' => 'Users', 'vmcustom' => 'VirtueMart'] as $kwtsmsGroup => $kwtsmsFor) {
 		if (!PluginHelper::isEnabled($kwtsmsGroup, 'kwtsms')) {
@@ -107,7 +107,7 @@ $us = $this->integrations['users']; // 2026-12-03 18:39 +03: Joomla users card, 
 			</div>
 		</div>
 
-		<!-- 2026-12-03 18:39 +03: Joomla users integration card, #1957 -->
+		<!-- Joomla users integration card -->
 		<div class="card mb-3">
 			<div class="card-header kwtsms-card-header">
 				<?php echo Text::_('COM_KWTSMS_INTEGRATION_USERS'); ?>

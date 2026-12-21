@@ -74,7 +74,7 @@ INSERT IGNORE INTO `#__kwtsms_templates` (`template_key`, `lang`, `title`, `body
 ('user_registration', 'en', 'User Registration (English)', 'Welcome {customer_name}! Your account has been created at {shop_name}. Thank you for joining us.', '{customer_name},{shop_name}', 1),
 ('user_registration', 'ar', 'User Registration (Arabic)', 'مرحبا {customer_name}! تم إنشاء حسابك في {shop_name}. شكرا لانضمامك إلينا.', '{customer_name},{shop_name}', 1);
 
--- 2026-12-03 18:39 +03: 1.4.0 SMS login codes, admin alert templates. Same block as updates/mysql/1.4.0.sql. #1957
+-- 1.4.0 SMS login codes, admin alert templates. Same block as updates/mysql/1.4.0.sql
 CREATE TABLE IF NOT EXISTS `#__kwtsms_otp` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `purpose` VARCHAR(16) NOT NULL DEFAULT '',
@@ -103,7 +103,7 @@ INSERT IGNORE INTO `#__kwtsms_settings` (`setting_key`, `setting_value`, `autolo
 ('otp_user_per_day', '10', 0),
 ('otp_site_per_day', '200', 0);
 
--- 2026-12-05 08:48 +03: Arabic login code shortened to stay 1 SMS part (manager #1957 c26845)
+-- Arabic login code shortened to stay 1 SMS part
 INSERT IGNORE INTO `#__kwtsms_templates` (`template_key`, `lang`, `title`, `body`, `placeholders`, `enabled`) VALUES
 ('admin_user_registered', 'en', 'Admin: New User (English)', 'New user registered at {shop_name}: {user_name} ({username}).', '{user_name},{username},{shop_name}', 1),
 ('admin_user_registered', 'ar', 'Admin: New User (Arabic)', 'مستخدم جديد في {shop_name}: {user_name} ({username}).', '{user_name},{username},{shop_name}', 1),

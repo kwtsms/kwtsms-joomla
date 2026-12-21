@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/com_kwtsms/admin/src/Service/SmsService.php
- * CREATED:   2026-12-03 18:37 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Thin wiring helper: builds the settings, logger, template resolver and API client from the
  *            Joomla container and sends template messages through KwtSmsApiClient::send().

@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/plg_multifactorauth_kwtsms/src/Extension/Kwtsms.php
- * CREATED:   2026-12-03 18:41 +03
- * TASK:      #1957
  * AUTHOR:    kwtSMS integration
  * WHAT:      Joomla multi-factor authentication method "SMS code": the user registers a mobile number
  *            (confirmed with a code), and at login a 6-digit code is sent by SMS and must be entered.
@@ -254,8 +252,8 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
 
             $session->set(self::SESSION, ['phone' => $phone, 'user_id' => $userId]);
 
-            // 2026-12-03 19:54 +03: Joomla shows the exception text as a red error; show the notice as a normal message instead and
-            // throw an empty text (Joomla skips empty messages), which still sends the user back to the code page. #1957
+            // Joomla shows the exception text as a red error; show the notice as a normal message instead and
+            // throw an empty text (Joomla skips empty messages), which still sends the user back to the code page
             $this->getApplication()->enqueueMessage(Text::sprintf('PLG_MULTIFACTORAUTH_KWTSMS_MSG_SETUP_SENT', OtpSender::mask($phone)), 'message');
 
             throw new \RuntimeException('', 200);
@@ -320,7 +318,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
         return match ($error) {
             'wait'        => Text::sprintf('PLG_MULTIFACTORAUTH_KWTSMS_ERR_WAIT', (int) ($result['wait'] ?? 0)),
             'locked', 'code_locked' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_LOCKED'),
-            'phone_limit', 'ip_limit', 'user_limit', 'site_limit' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_LIMIT'), // 2026-12-03 20:48 +03: daily caps, #2169
+            'phone_limit', 'ip_limit', 'user_limit', 'site_limit' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_LIMIT'), // daily caps
             'gateway'     => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_UNAVAILABLE'),
             'send_failed' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_SEND_FAILED'),
             'code_expired' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_ERR_EXPIRED'),
