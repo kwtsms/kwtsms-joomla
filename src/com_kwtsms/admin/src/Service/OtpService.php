@@ -163,11 +163,11 @@ final class OtpService
     }
 
     /**
-     * True once per order and event, and at most ORDER_SMS_PER_DAY times a day for one phone. The lock makes two
+     * True once per order and event, and at most $perDay times a day for one phone. The lock makes two
      * parallel payment callbacks for the same order count as one. Order SMS never use up the code limits: the phone
      * hash is a different one and the row carries no IP address.
      */
-    public function claimOrderSms(int $orderId, string $event, string $phone, ?int $now = null): bool
+    public function claimOrderSms(int $orderId, string $event, string $phone, int $perDay = self::ORDER_SMS_PER_DAY, ?int $now = null): bool
     {
         $now       = $now ?? time();
         $phoneHash = OtpPolicy::hashPhone('order:' . $phone, $this->secret);
@@ -185,7 +185,7 @@ final class OtpService
                 ->where($this->db->quoteName('created') . ' >= ' . $this->db->quote(gmdate('Y-m-d H:i:s', $now - 86400)));
             $rows  = $this->db->setQuery($query)->loadAssocList() ?: [];
 
-            if (\count($rows) >= self::ORDER_SMS_PER_DAY) {
+            if (\count($rows) >= $perDay) {
                 return false;
             }
 

@@ -7,7 +7,8 @@ All notable changes to kwtSMS for Joomla will be documented here.
 ### Changed
 - VirtueMart order SMS (new order, order status, admin alert) now go out as switched on in Integrations. Check these switches before you update: with a switch on, each order uses credits.
 - The order total shows the currency, the order number is the one the customer sees, and an order status shows its name.
-- The same order SMS is not sent again within 10 minutes, and one phone number gets at most 20 order SMS a day.
+- The same order SMS is not sent again within 10 minutes, and one phone number gets at most 20 order SMS a day. New order alerts to the admin stop at 200 orders a day.
+- Customers can type a local number at checkout. The default country code from Settings is added.
 - Arabic: test mode, Sender ID and queue use the same words as the kwtSMS account.
 
 ### Fixed

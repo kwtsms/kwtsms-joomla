@@ -27,6 +27,9 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
 {
     private const THREE_DECIMALS = ['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND'];
 
+    /** Orders a day that send an admin alert, so a flood of fake orders cannot use up the credits. */
+    private const ADMIN_ALERTS_PER_DAY = 200;
+
     /** True once this request is placing an order that gets its own "order received" SMS. */
     private bool $inCheckout = false;
 
@@ -81,7 +84,7 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
 
         // Separate blocks: a failed admin alert must not stop the customer SMS.
         try {
-            if ($this->isOn('integration_vm_notify_admin')) {
+            if ($this->isOn('integration_vm_notify_admin') && $this->claim((int) ($bt->virtuemart_order_id ?? 0), 'new', '')) {
                 $locale = $this->currentLocale();
                 $this->deliver('admin_order_new', $locale, $this->placeholders($bt), [], 'admin');
             }
@@ -210,7 +213,19 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
 
     private function phoneOf(object $bt): string
     {
-        return trim((string) ($bt->phone_1 ?? '')) ?: trim((string) ($bt->phone_2 ?? ''));
+        $phone = trim((string) ($bt->phone_1 ?? '')) ?: trim((string) ($bt->phone_2 ?? ''));
+
+        return $phone === '' ? '' : $this->international($phone);
+    }
+
+    /**
+     * Shoppers type a local number: the default country code from Settings is added. '' if it has no digits.
+     */
+    protected function international(string $phone): string
+    {
+        $sms = $this->sms();
+
+        return $sms === null ? '' : $sms->client()->normalizeValidated($phone, $this->setting('default_country', '965') ?: '965')['normalized'];
     }
 
     private function nameOf(object $bt): string
@@ -257,6 +272,9 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
         register_shutdown_function($send);
     }
 
+    /**
+     * @param string $phone Customer number in international format, '' for the admin alert.
+     */
     protected function claim(int $orderId, string $event, string $phone): bool
     {
         $sms = $this->sms();
@@ -271,7 +289,9 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
             (string) Factory::getApplication()->get('secret', '')
         );
 
-        return $gate->claimOrderSms($orderId, $event, $sms->client()->normalize($phone));
+        return $phone === ''
+            ? $gate->claimOrderSms($orderId, $event, 'admin', self::ADMIN_ALERTS_PER_DAY)
+            : $gate->claimOrderSms($orderId, $event, $phone);
     }
 
     protected function storedStatus(int $orderId): string
