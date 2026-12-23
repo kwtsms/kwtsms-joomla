@@ -2,7 +2,7 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
-## [Unreleased]
+## [1.4.2] - 2026-12-24
 
 ### Changed
 - VirtueMart order SMS (new order, order status, admin alert) now go out as switched on in Integrations. Check these switches before you update: with a switch on, each order uses credits.
