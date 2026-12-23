@@ -20,7 +20,7 @@ final class NameCleaner
 {
     public static function person(string $name): string
     {
-        $name = trim((string) preg_replace('~[<>/\\\\:.\s\p{Z}\p{Cc}]+~u', ' ', self::undisguise($name)));
+        $name = trim((string) preg_replace('~[<>/\\\\:.;#\s\p{Z}\p{Cc}]+~u', ' ', self::undisguise($name)));
 
         return trim(mb_substr($name, 0, 30));
     }
@@ -33,14 +33,12 @@ final class NameCleaner
      */
     private static function undisguise(string $value): string
     {
-        for ($i = 0; $i < 5; $i++) {
+        $value = preg_match('/^.{0,500}/us', $value, $match) ? $match[0] : '';
+        do {
             $before = $value;
-            $value = (string) preg_replace('/[\p{Cf}\p{So}\x{FE00}-\x{FE0F}\x{20E3}\x{2600}-\x{27BF}\x{1F000}-\x{1FAFF}]+/u', '', $value);
+            $value = (string) preg_replace('/[\p{Cf}\p{So}\x{80}-\x{9F}\x{FE00}-\x{FE0F}\x{20E3}\x{2600}-\x{27BF}\x{1F000}-\x{1FAFF}]+/u', '', $value);
             $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            if ($value === $before) {
-                break;
-            }
-        }
+        } while ($value !== $before);
         $value = (string) preg_replace('/[\x{3002}\x{FF0E}\x{FF61}\x{2024}]/u', '.', $value);
 
         return (string) preg_replace('/&(?=#|amp;|$)/i', ' ', $value);
