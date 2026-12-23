@@ -2,6 +2,10 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
+## [Unreleased]
+
+- Bug fixes.
+
 ## [1.4.1] - 2026-12-20
 
 - Bug fixes.
