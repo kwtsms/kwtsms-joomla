@@ -26,7 +26,7 @@ final class NameCleaner
     }
 
     /**
-     * Undo what the gateway would undo later: entities and invisible characters that hide a link.
+     * Decode entities and drop invisible characters, as the gateway does.
      *
      * @param string $value
      * @return string
