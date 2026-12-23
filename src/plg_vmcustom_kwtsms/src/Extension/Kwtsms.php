@@ -15,6 +15,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
+use KwtSMS\Component\Kwtsms\Administrator\Service\OtpService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService;
 
 /**
@@ -27,6 +28,9 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
 
     /** True once this request is placing an order that gets its own "order received" SMS. */
     private bool $inCheckout = false;
+
+    /** @var array<int, array{old: string, status: string, data: object}> Status changes of this request, by order. */
+    private array $pending = [];
 
     private ?SmsService $service = null;
 
@@ -87,7 +91,10 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
         try {
             $phone = $this->phoneOf($bt);
 
-            if ($phone !== '' && $this->isOn('integration_vm_notify_customer', '1')) {
+            if (
+                $phone !== '' && $this->isOn('integration_vm_notify_customer', '1')
+                && $this->claim((int) ($bt->virtuemart_order_id ?? 0), 'new', $phone)
+            ) {
                 $locale = (string) ($bt->order_language ?? '') ?: $this->currentLocale();
                 $this->deliver('order_new', $locale, $this->placeholders($bt), [$phone], 'customer');
             }
@@ -97,7 +104,8 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * Order saved with a status. Arguments: order table row, old status.
+     * Order about to be saved with a status. Arguments: order table row, old status.
+     * A payment plugin can still refuse the change, so the SMS waits until the request ends.
      */
     public function onStatusUpdate(Event $event): void
     {
@@ -120,10 +128,41 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
                 return;
             }
 
-            $bt    = $this->billingAddress((int) $data->virtuemart_order_id);
+            if ($this->pending === []) {
+                $this->atRequestEnd(fn () => $this->sendPending());
+            }
+
+            $id                 = (int) $data->virtuemart_order_id;
+            $this->pending[$id] = [
+                'old'    => $this->pending[$id]['old'] ?? $old,
+                'status' => $status,
+                'data'   => clone $data,
+            ];
+        } catch (\Throwable $e) {
+            // Never break order management.
+        }
+    }
+
+    private function sendPending(): void
+    {
+        foreach ($this->pending as $id => $change) {
+            $this->sendStatus($id, $change['old'], $change['status'], $change['data']);
+        }
+
+        $this->pending = [];
+    }
+
+    private function sendStatus(int $id, string $old, string $status, object $data): void
+    {
+        try {
+            if ($status === $old || $this->storedStatus($id) !== $status) {
+                return;
+            }
+
+            $bt    = $this->billingAddress($id);
             $phone = $bt === null ? '' : $this->phoneOf($bt);
 
-            if ($phone === '') {
+            if ($phone === '' || !$this->claim($id, $status, $phone)) {
                 return;
             }
 
@@ -213,6 +252,39 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
     private function sms(): ?SmsService
     {
         return $this->service ??= SmsService::fromJoomla();
+    }
+
+    protected function atRequestEnd(callable $send): void
+    {
+        register_shutdown_function($send);
+    }
+
+    protected function claim(int $orderId, string $event, string $phone): bool
+    {
+        $sms = $this->sms();
+
+        if ($sms === null) {
+            return false;
+        }
+
+        $gate = OtpService::fromSettings(
+            $sms->settings(),
+            Factory::getContainer()->get(DatabaseInterface::class),
+            (string) Factory::getApplication()->get('secret', '')
+        );
+
+        return $gate->claimOrderSms($orderId, $event, $sms->client()->normalize($phone));
+    }
+
+    protected function storedStatus(int $orderId): string
+    {
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = $db->getQuery(true)
+            ->select($db->quoteName('order_status'))
+            ->from($db->quoteName('#__virtuemart_orders'))
+            ->where($db->quoteName('virtuemart_order_id') . ' = ' . $orderId);
+
+        return (string) $db->setQuery($query)->loadResult();
     }
 
     protected function billingAddress(int $orderId): ?object
