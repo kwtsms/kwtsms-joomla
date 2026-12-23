@@ -15,6 +15,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
+use KwtSMS\Component\Kwtsms\Administrator\Service\NameCleaner;
 use KwtSMS\Component\Kwtsms\Administrator\Service\OtpService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService;
 
@@ -217,10 +218,7 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
         $name = trim((string) ($bt->first_name ?? '') . ' ' . (string) ($bt->last_name ?? ''));
 
         // Shoppers type their own name: keep links and markup out of an SMS sent under the shop's Sender ID.
-        $name = html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $name = trim((string) preg_replace('~[<>/\\\\:.\s\p{Cc}]+~u', ' ', $name));
-
-        return trim(mb_substr($name, 0, 30)) ?: 'Customer';
+        return NameCleaner::person($name) ?: 'Customer';
     }
 
     protected function isOn(string $key, string $default = '0'): bool

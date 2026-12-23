@@ -16,6 +16,7 @@ use Joomla\Database\DatabaseInterface;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Utilities\IpHelper;
+use KwtSMS\Component\Kwtsms\Administrator\Service\NameCleaner;
 use KwtSMS\Component\Kwtsms\Administrator\Service\OtpService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\SmsService;
 use KwtSMS\Component\Kwtsms\Administrator\Service\UserPhone;
@@ -89,7 +90,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
             $ip     = (string) IpHelper::getIp();
             $userId = (int) ($user['id'] ?? 0);
             // names go into an SMS: no control characters, at most 30 characters
-            $clean  = static fn ($v): string => mb_substr(trim((string) preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', (string) $v)), 0, 30);
+            $clean  = static fn ($v): string => NameCleaner::person((string) $v);
 
             // admin alert for a new registration (admin_phone numbers)
             // site sign-ups only, like the welcome SMS; a user made by an admin (backend, API, CLI) alerts nobody
