@@ -2,6 +2,11 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
+## [Unreleased]
+
+### Changed
+- Arabic: test mode, Sender ID and queue use the same words as the kwtSMS account.
+
 ## [1.4.1] - 2026-12-20
 
 - Bug fixes.
