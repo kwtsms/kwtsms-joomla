@@ -48,6 +48,9 @@ final class SettingsController extends BaseController
 			'otp_ip_per_hour'     => $this->input->post->getInt('otp_ip_per_hour', 0),
 			'otp_max_tries'       => $this->input->post->getInt('otp_max_tries', 0),
 			'otp_lockout_minutes' => $this->input->post->getInt('otp_lockout_minutes', 0),
+			// every limit in the form must be read, or saving puts it back to the default
+			'otp_user_per_day'    => $this->input->post->getInt('otp_user_per_day', 0),
+			'otp_site_per_day'    => $this->input->post->getInt('otp_site_per_day', 0),
 			'api_username'       => $this->input->post->getString('api_username', ''),
 			'api_password'       => $this->input->post->getRaw('api_password', ''),
 		];
