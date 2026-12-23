@@ -177,7 +177,11 @@ class Kwtsms extends CMSPlugin implements SubscriberInterface
     {
         $name = trim((string) ($bt->first_name ?? '') . ' ' . (string) ($bt->last_name ?? ''));
 
-        return html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?: 'Customer';
+        // Shoppers type their own name: keep links and markup out of an SMS sent under the shop's Sender ID.
+        $name = html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $name = trim((string) preg_replace('~[<>/\\\\:.\s\p{Cc}]+~u', ' ', $name));
+
+        return trim(mb_substr($name, 0, 30)) ?: 'Customer';
     }
 
     protected function isOn(string $key, string $default = '0'): bool
