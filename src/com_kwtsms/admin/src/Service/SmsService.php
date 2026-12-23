@@ -137,6 +137,14 @@ final class SmsService
     }
 
     /**
+     * Read one stored setting, for plugins that have to check their switches.
+     */
+    public function setting(string $key, string $default = ''): string
+    {
+        return (string) $this->settings->get($key, $default);
+    }
+
+    /**
      * Send a template to the admin numbers from settings. Skips when none are configured.
      */
     public function notifyAdmins(string $templateKey, string $locale, array $placeholders, string $fallback = ''): array
