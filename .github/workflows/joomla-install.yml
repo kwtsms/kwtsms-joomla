@@ -31,6 +31,8 @@ jobs:
             live: false
           - joomla: "6"
             live: true
+          - joomla: "6-php8.5-apache"
+            live: true
     steps:
       - uses: actions/checkout@v4
 
@@ -86,7 +88,8 @@ jobs:
         run: |
           if [ -z "$KWTSMS_USERNAME" ] || [ -z "$KWTSMS_TEST_NUMBER" ]; then echo "No credentials (fork?): skipped"; exit 0; fi
           docker cp .github/ci/live-send.php web:/tmp/live-send.php
-          docker exec -u www-data -e KWTSMS_USERNAME -e KWTSMS_PASSWORD -e KWTSMS_TEST_NUMBER web php /tmp/live-send.php
+          docker exec -u www-data -e KWTSMS_USERNAME -e KWTSMS_PASSWORD -e KWTSMS_TEST_NUMBER web php -d error_reporting=-1 -d display_errors=1 /tmp/live-send.php 2>&1 | tee live.txt
+          ! grep -iE "(deprecated|warning|notice).*kwtsms" live.txt
 
       - name: Container log on failure
         if: failure()
