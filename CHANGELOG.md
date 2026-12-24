@@ -2,13 +2,14 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
-## [Unreleased]
+## [1.4.3] - 2026-12-30
 
 ### Changed
 - The checkout waits at most 5 seconds for kwtSMS when the service does not answer.
+- The Help page explains ERR038, a number that does not accept SMS from kwtSMS.
 
 ### Fixed
-- No deprecation notice on PHP 8.5 and later.
+- Bug fixes.
 
 ## [1.4.2] - 2026-12-24
 
