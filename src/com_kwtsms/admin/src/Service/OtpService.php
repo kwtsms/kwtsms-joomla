@@ -27,6 +27,10 @@ final class OtpService
 {
     private const TABLE = '#__kwtsms_otp';
 
+    private const ORDER_SMS_PER_DAY = 20;
+
+    private const ORDER_REPEAT_SECONDS = 600;
+
     /**
      * @param array<string, int> $limits from OtpPolicy::normalizeLimits()
      */
@@ -159,6 +163,58 @@ final class OtpService
     }
 
     /**
+     * True once per order and event, and at most $perDay times a day for one phone. The lock makes two
+     * parallel payment callbacks for the same order count as one. Order SMS never use up the code limits: the phone
+     * hash is a different one and the row carries no IP address.
+     */
+    public function claimOrderSms(int $orderId, string $event, string $phone, int $perDay = self::ORDER_SMS_PER_DAY, ?int $now = null): bool
+    {
+        $now       = $now ?? time();
+        $phoneHash = OtpPolicy::hashPhone('order:' . $phone, $this->secret);
+        $lock      = $this->db->quote('kwtsms_' . substr($phoneHash, 0, 40));
+
+        if ((int) $this->db->setQuery('SELECT GET_LOCK(' . $lock . ', 3)')->loadResult() !== 1) {
+            return false;
+        }
+
+        try {
+            $query = $this->db->getQuery(true)
+                ->select($this->db->quoteName(['user_id', 'code_hash', 'created']))
+                ->from($this->db->quoteName(self::TABLE))
+                ->where($this->db->quoteName('phone_hash') . ' = ' . $this->db->quote($phoneHash))
+                ->where($this->db->quoteName('created') . ' >= ' . $this->db->quote(gmdate('Y-m-d H:i:s', $now - 86400)));
+            $rows  = $this->db->setQuery($query)->loadAssocList() ?: [];
+
+            if (\count($rows) >= $perDay) {
+                return false;
+            }
+
+            foreach ($rows as $row) {
+                if ((int) $row['user_id'] === $orderId && $row['code_hash'] === $event && self::toTime((string) $row['created']) > $now - self::ORDER_REPEAT_SECONDS) {
+                    return false;
+                }
+            }
+
+            $row = (object) [
+                'purpose'    => 'order',
+                'user_id'    => $orderId,
+                'phone_hash' => $phoneHash,
+                'code_hash'  => $event,
+                'expires'    => gmdate('Y-m-d H:i:s', $now),
+                'used'       => 1,
+                'created'    => gmdate('Y-m-d H:i:s', $now),
+            ];
+            $this->db->insertObject(self::TABLE, $row);
+        } finally {
+            $this->db->setQuery('SELECT RELEASE_LOCK(' . $lock . ')')->loadResult();
+        }
+
+        $this->purgeOld($now);
+
+        return true;
+    }
+
+    /**
      * Kill a code row (used, or the SMS could not be sent). The row stays in the table so the hourly
      * counters still count the attempt.
      */
@@ -266,7 +322,7 @@ final class OtpService
             ->select('COUNT(*)')
             ->from($t)
             ->where($this->db->quoteName('created') . ' >= :day')
-            ->where($this->db->quoteName('purpose') . ' <> ' . $this->db->quote('login'))
+            ->where($this->db->quoteName('purpose') . ' NOT IN (' . $this->db->quote('login') . ', ' . $this->db->quote('order') . ')')
             ->bind(':day', $day, ParameterType::STRING);
         $siteCount = (int) $this->db->setQuery($q)->loadResult();
         $userCount = 0;
@@ -277,7 +333,7 @@ final class OtpService
                 ->from($t)
                 ->where($this->db->quoteName('user_id') . ' = :uid')
                 ->where($this->db->quoteName('created') . ' >= :day')
-                ->where($this->db->quoteName('purpose') . ' <> ' . $this->db->quote('login'))
+                ->where($this->db->quoteName('purpose') . ' NOT IN (' . $this->db->quote('login') . ', ' . $this->db->quote('order') . ')')
                 ->bind(':uid', $userId, ParameterType::INTEGER)
                 ->bind(':day', $day, ParameterType::STRING);
             $userCount = (int) $this->db->setQuery($q)->loadResult();

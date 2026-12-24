@@ -197,7 +197,8 @@ final class KwtSmsApiClient
         // e.g. 9660559xxxxx -> 966 + 0559xxxxx -> 966 + 559xxxxx (Saudi trunk prefix)
         $cc = $this->findCountryCode($phone);
 
-        if ($cc !== null) {
+        // 9 digits or fewer is a local number that only looks like it has a code.
+        if ($cc !== null && strlen($phone) > 9) {
             $local = substr($phone, strlen($cc));
 
             if (str_starts_with($local, '0')) {
@@ -300,8 +301,12 @@ final class KwtSmsApiClient
             return ['valid' => false, 'normalized' => '', 'error' => 'No digits found in phone number'];
         }
 
-        // Prepend default country code for local numbers (9 digits or fewer)
-        if ($defaultCountryCode !== '' && strlen($normalized) <= 9 && !str_starts_with($normalized, $defaultCountryCode)) {
+        // Prepend default country code for local numbers (9 digits or fewer). A local number can start with the same
+        // digits as the code (96512345), so those count as local when they are not a complete number.
+        if (
+            $defaultCountryCode !== '' && strlen($normalized) <= 9
+            && (!str_starts_with($normalized, $defaultCountryCode) || !$this->validateFormat($normalized)['valid'])
+        ) {
             $normalized = $defaultCountryCode . $normalized;
         }
 

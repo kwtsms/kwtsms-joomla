@@ -11,7 +11,7 @@
     <authorEmail>support@kwtsms.com</authorEmail>
     <authorUrl>https://www.kwtsms.com</authorUrl>
     <creationDate>2026-11-07</creationDate>
-    <version>1.4.1</version>
+    <version>1.4.2</version>
     <description>PKG_KWTSMS_DESCRIPTION</description>
     <license>GPL v2 or later</license>
     <blockChildUninstall>true</blockChildUninstall>
