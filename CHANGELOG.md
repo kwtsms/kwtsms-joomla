@@ -2,6 +2,11 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
+## [Unreleased]
+
+### Fixed
+- No deprecation notice on PHP 8.5 and later.
+
 ## [1.4.2] - 2026-12-24
 
 ### Changed

@@ -745,7 +745,6 @@ final class KwtSmsApiClient
 
         $response = curl_exec($ch);
         $error    = curl_error($ch);
-        curl_close($ch);
 
         if ($response === false) {
             return ['result' => 'ERROR', 'code' => 'CURL', 'description' => $error];
