@@ -157,6 +157,20 @@ final class KwtSmsApiClient
         '61'  => 'Australia',    '64'  => 'New Zealand',
     ];
 
+    /** Limits in seconds for one call: normally, and while a shopper waits for the page. */
+    private const TIMEOUT         = 30;
+    private const SHOPPER_TIMEOUT = 5;
+
+    /** After a call without an answer, the next call for a shopper waits this many seconds. */
+    private const SILENT_SECONDS = 60;
+
+    /** Order and sign-up messages. A login code is not here: the user waits for the SMS itself. */
+    private const SHOPPER_TYPES = ['customer', 'admin'];
+
+    private static int $silentSince = 0;
+
+    private bool $shopperWaits = false;
+
     public function __construct(
         private readonly string $username,
         private readonly string $password
@@ -449,6 +463,23 @@ final class KwtSmsApiClient
         ?LogService $log = null,
         string $recipientType = 'sms'
     ): array {
+        $this->shopperWaits = in_array($recipientType, self::SHOPPER_TYPES, true);
+
+        try {
+            return $this->sendNow($recipients, $message, $sender, $settings, $log, $recipientType);
+        } finally {
+            $this->shopperWaits = false;
+        }
+    }
+
+    private function sendNow(
+        array $recipients,
+        string $message,
+        string $sender,
+        ?SettingsService $settings,
+        ?LogService $log,
+        string $recipientType
+    ): array {
         // 1. Gateway guard
         if ($settings !== null && !$settings->isGatewayReady()) {
             $this->logSend($log, 'warning', $recipientType, 'Gateway is disabled or not configured', $recipients);
@@ -464,7 +495,8 @@ final class KwtSmsApiClient
         }
 
         // 3. Refresh balance if last sync is older than 24 hours; after a try, the next one waits 15 minutes
-        if ($settings !== null) {
+        //    A shopper waits for one call only: the send updates the balance too.
+        if ($settings !== null && !($this->shopperWaits && (float) $settings->get('balance', '0') > 0)) {
             $now = time();
 
             if (self::balanceSyncDue((string) $settings->get('last_sync', ''), (string) $settings->get('balance_sync_tried', ''), $now)) {
@@ -720,6 +752,10 @@ final class KwtSmsApiClient
      */
     private function post(string $endpoint, array $payload): array
     {
+        if ($this->shopperWaits && time() - self::$silentSince < self::SILENT_SECONDS) {
+            return ['result' => 'ERROR', 'code' => 'NOT_TRIED', 'description' => 'Not sent: kwtSMS did not answer the call before.'];
+        }
+
         $payload['username'] = $this->username;
         $payload['password'] = $this->password;
 
@@ -740,12 +776,13 @@ final class KwtSmsApiClient
             ],
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_TIMEOUT        => $this->shopperWaits ? self::SHOPPER_TIMEOUT : self::TIMEOUT,
         ]);
 
         $response = curl_exec($ch);
         $error    = curl_error($ch);
-        curl_close($ch);
+
+        self::$silentSince = $response === false ? time() : 0;
 
         if ($response === false) {
             return ['result' => 'ERROR', 'code' => 'CURL', 'description' => $error];
