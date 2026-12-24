@@ -4,6 +4,9 @@ All notable changes to kwtSMS for Joomla will be documented here.
 
 ## [Unreleased]
 
+### Changed
+- The checkout waits at most 5 seconds for kwtSMS when the service does not answer.
+
 ### Fixed
 - No deprecation notice on PHP 8.5 and later.
 
