@@ -49,7 +49,7 @@ $gatewayOk = $this->status['gateway_enabled'] === '1' && $this->status['gateway_
 				<div class="card-body">
 					<h6 class="card-subtitle text-muted mb-2"><?php echo Text::_('COM_KWTSMS_GATEWAY_CONNECTED'); ?></h6>
 					<div class="kwtsms-status-value">
-						<?php if ($gatewayOk) : ?>
+						<?php if ($gatewayOk && !$loginRefused) : ?>
 							<span class="badge bg-success"><?php echo Text::_('JYES'); ?></span>
 						<?php else : ?>
 							<span class="badge bg-danger"><?php echo Text::_('JNO'); ?></span>

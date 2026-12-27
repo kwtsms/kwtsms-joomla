@@ -502,6 +502,7 @@ final class KwtSmsApiClient
             if (self::balanceSyncDue((string) $settings->get('last_sync', ''), (string) $settings->get('balance_sync_tried', ''), $now)) {
                 $settings->set('balance_sync_tried', (string) $now);
                 $freshBalance = $this->balance();
+                $settings->noteLogin($freshBalance);
 
                 if (($freshBalance['result'] ?? '') === 'OK') {
                     $settings->updateBalance((float) ($freshBalance['available'] ?? 0));
@@ -590,7 +591,7 @@ final class KwtSmsApiClient
         if (mb_strlen($cleanMsg, 'UTF-8') > $maxChars) {
             $this->logSend($log, 'error', $recipientType, 'Message too long (' . mb_strlen($cleanMsg, 'UTF-8') . ' chars, max ' . $maxChars . ')', $recipients);
 
-            return ['result' => 'ERROR', 'reason' => 'Message too long. Maximum 7 SMS pages (' . $maxChars . ' characters for ' . ($isUnicode ? 'Arabic/Unicode' : 'English') . ').'];
+            return ['result' => 'ERROR', 'reason' => 'Message too long. Maximum 7 SMS parts (' . $maxChars . ' characters for ' . ($isUnicode ? 'Arabic/Unicode' : 'English') . ').'];
         }
 
         // 9. Send (single or bulk)
@@ -688,6 +689,10 @@ final class KwtSmsApiClient
             'message' => $message,
             'test'    => $testMode ? '1' : '0',
         ]);
+
+        if ($settings !== null) {
+            $settings->noteLogin($response);
+        }
 
         if (($response['result'] ?? '') === 'OK' && $settings !== null) {
             $settings->updateBalance((float) ($response['balance-after'] ?? 0));

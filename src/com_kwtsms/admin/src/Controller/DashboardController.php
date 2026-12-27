@@ -46,6 +46,7 @@ final class DashboardController extends BaseController
 			$balanceResp  = $client->balance();
 			$senderResp   = $client->senderid();
 			$coverageResp = $client->coverage();
+			$settings->noteLogin($balanceResp);
 
 			if (
 				($balanceResp['result'] ?? '') === 'OK'

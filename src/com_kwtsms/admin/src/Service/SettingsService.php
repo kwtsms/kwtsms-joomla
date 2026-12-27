@@ -206,6 +206,31 @@ final class SettingsService
         $this->set('api_username', $this->encrypt($username));
         $this->set('api_password', $this->encrypt($password));
         $this->set('gateway_configured', '1');
+        $this->set('login_refused', '0');
+    }
+
+    /**
+     * Remember that kwtSMS refused the saved login (ERR003); a good answer clears it.
+     *
+     * @param  array  $response  API response to a call made with the saved login
+     *
+     * @return void
+     */
+    public function noteLogin(array $response): void
+    {
+        $refused = ($response['code'] ?? '') === 'ERR003';
+
+        if (($refused || ($response['result'] ?? '') === 'OK') && $refused !== $this->loginRefused()) {
+            $this->set('login_refused', $refused ? '1' : '0');
+        }
+    }
+
+    /**
+     * True when kwtSMS refused the saved login at its last answer.
+     */
+    public function loginRefused(): bool
+    {
+        return $this->get('gateway_configured', '0') === '1' && $this->get('login_refused', '0') === '1';
     }
 
     /**

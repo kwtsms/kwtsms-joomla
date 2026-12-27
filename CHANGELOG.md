@@ -2,6 +2,11 @@
 
 All notable changes to kwtSMS for Joomla will be documented here.
 
+## [Unreleased]
+
+### Changed
+- A notice shows when kwtSMS refuses the saved login.
+
 ## [1.4.3] - 2026-12-30
 
 ### Changed
