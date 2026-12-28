@@ -338,6 +338,11 @@ final class OtpService
             return 'expired';
         }
 
+        // The try is counted before the compare, so parallel guesses cannot pass the limit.
+        if (!$this->countTry($id)) {
+            return 'locked';
+        }
+
         if (OtpPolicy::verifyCode($submitted, (string) $row['code_hash'], $purpose . ':' . $userId, $this->secret)) {
             return $this->discard($id) ? 'ok' : 'none';
         }
@@ -446,25 +451,32 @@ final class OtpService
     }
 
     /**
-     * one wrong try, counted in the database (tries = tries + 1) so parallel guesses each count; at the
-     * maximum the code dies and the phone locks
+     * Counts one try (tries = tries + 1) while the code is live and has tries left.
+     */
+    private function countTry(int $id): bool
+    {
+        $max = (int) $this->limits['max_tries'];
+        $q   = $this->db->getQuery(true)
+            ->update($this->db->quoteName(self::TABLE))
+            ->set($this->db->quoteName('tries') . ' = ' . $this->db->quoteName('tries') . ' + 1')
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->where($this->db->quoteName('used') . ' = 0')
+            ->where($this->db->quoteName('tries') . ' < :max')
+            ->bind(':id', $id, ParameterType::INTEGER)
+            ->bind(':max', $max, ParameterType::INTEGER);
+        $this->db->setQuery($q)->execute();
+
+        return $this->db->getAffectedRows() === 1;
+    }
+
+    /**
+     * After a wrong code: at the maximum the code dies and the phone locks.
      *
-     * @return string 'invalid' | 'locked' | 'none'
+     * @return string 'invalid' | 'locked'
      */
     private function recordWrongTry(int $id, int $now): string
     {
         $t = $this->db->quoteName(self::TABLE);
-        $q = $this->db->getQuery(true)
-            ->update($t)
-            ->set($this->db->quoteName('tries') . ' = ' . $this->db->quoteName('tries') . ' + 1')
-            ->where($this->db->quoteName('id') . ' = :id')
-            ->where($this->db->quoteName('used') . ' = 0')
-            ->bind(':id', $id, ParameterType::INTEGER);
-        $this->db->setQuery($q)->execute();
-
-        if ($this->db->getAffectedRows() !== 1) {
-            return 'none';
-        }
 
         $q = $this->db->getQuery(true)
             ->select($this->db->quoteName('tries'))
