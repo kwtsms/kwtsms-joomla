@@ -55,6 +55,7 @@ HTMLHelper::_('stylesheet', 'media/com_kwtsms/css/kwtsms.css');
 						<dt>ERR013: Queue full</dt>
 						<dd>kwtSMS queue limit reached (1000 messages). Wait for queue to clear. Check kwtSMS dashboard.</dd>
 
+
 						<dt>Messages stuck in queue</dt>
 						<dd>Possible causes: emoji in message, HTML tags, bad language filter. Check Logs tab. Delete from kwtSMS queue to recover credits.</dd>
 					</dl>

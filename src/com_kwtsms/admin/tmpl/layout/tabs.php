@@ -10,9 +10,17 @@ defined('_JEXEC') or die;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
+use Joomla\Database\DatabaseInterface;
+use KwtSMS\Component\Kwtsms\Administrator\Service\SettingsService;
 
 // Determine active view from URL
 $currentView = Factory::getApplication()->input->getCmd('view', 'dashboard');
+
+try {
+    $loginRefused = (new SettingsService(Factory::getContainer()->get(DatabaseInterface::class), Factory::getApplication()->get('secret', '')))->loginRefused();
+} catch (\Throwable $e) {
+    $loginRefused = false;
+}
 
 $tabs = [
     'dashboard'    => Text::_('COM_KWTSMS_DASHBOARD'),
@@ -42,3 +50,9 @@ $tabs = [
         </li>
     </ul>
 </div>
+<?php if ($loginRefused) : ?>
+<div id="kwtsms-login-refused" class="alert alert-danger" role="alert">
+    <?php echo Text::_('COM_KWTSMS_LOGIN_REFUSED'); ?>
+    <a href="<?php echo Route::_('index.php?option=com_kwtsms&view=settings'); ?>"><?php echo Text::_('COM_KWTSMS_SETTINGS'); ?></a>
+</div>
+<?php endif; ?>

@@ -192,6 +192,7 @@ final class Kwtsms extends CMSPlugin implements SubscriberInterface
                 [
                     'default_title' => Text::_('PLG_MULTIFACTORAUTH_KWTSMS_LBL_DISPLAYEDAS'),
                     'field_type'    => 'custom',
+                    'input_type'    => 'hidden', // the number has its own field in 'html'
                     'html'          => $html,
                     'show_submit'   => true,
                 ]

@@ -212,12 +212,16 @@ final class SettingsModel extends BaseDatabaseModel
 
 			$client       = new KwtSmsApiClient($creds['username'], $creds['password']);
 			$balanceResp  = $client->balance();
+			$settings->noteLogin($balanceResp);
+
+			if (($balanceResp['result'] ?? '') !== 'OK') {
+				return $balanceResp;
+			}
+
 			$senderResp   = $client->senderid();
 			$coverageResp = $client->coverage();
 
-			if (($balanceResp['result'] ?? '') === 'OK') {
-				$settings->set('balance', (string) ($balanceResp['available'] ?? 0));
-			}
+			$settings->set('balance', (string) ($balanceResp['available'] ?? 0));
 
 			if (($senderResp['result'] ?? '') === 'OK') {
 				$settings->set('senderids', json_encode($senderResp['senderid'] ?? []));

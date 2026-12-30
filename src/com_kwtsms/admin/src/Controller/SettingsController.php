@@ -71,7 +71,8 @@ final class SettingsController extends BaseController
 	 */
 	public function logout(): void
 	{
-		$this->checkToken();
+		// The button is a link: the token is in the address, not in a form.
+		$this->checkToken('request');
 
 		if (!$this->app->getIdentity()->authorise('core.admin', 'com_kwtsms')) {
 			throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
@@ -102,7 +103,8 @@ final class SettingsController extends BaseController
 	 */
 	public function reload(): void
 	{
-		$this->checkToken();
+		// The button is a link: the token is in the address, not in a form.
+		$this->checkToken('request');
 
 		if (!$this->app->getIdentity()->authorise('core.admin', 'com_kwtsms')) {
 			throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);

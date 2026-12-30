@@ -52,7 +52,7 @@ final class TemplateModel extends BaseDatabaseModel
             return false;
         }
 
-        // Reject body exceeding 7 SMS pages (7 * 160 = 1120 chars)
+        // Reject body exceeding 7 SMS parts (7 * 160 = 1120 chars)
         if (mb_strlen($body) > 1120) {
             return false;
         }

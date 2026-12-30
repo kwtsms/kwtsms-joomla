@@ -31,6 +31,8 @@ final class OtpService
 
     private const ORDER_REPEAT_SECONDS = 600;
 
+    private const LOCK_SECONDS = 5;
+
     /**
      * @param array<string, int> $limits from OtpPolicy::normalizeLimits()
      */
@@ -65,7 +67,32 @@ final class OtpService
      */
     public function issue(string $purpose, int $userId, string $phone, string $ip, ?int $now = null): array
     {
-        $now       = $now ?? time();
+        $now = $now ?? time();
+
+        if (!$this->lock()) {
+            return ['ok' => false, 'error' => OtpPolicy::ERR_WAIT, 'wait' => self::LOCK_SECONDS];
+        }
+
+        try {
+            $issued = $this->issueLocked($purpose, $userId, $phone, $ip, $now);
+        } finally {
+            $this->unlock();
+        }
+
+        if ($issued['ok']) {
+            $this->purgeOld($now);
+        }
+
+        return $issued;
+    }
+
+    /**
+     * The check and the new row of issue(). Call it only while the lock is held.
+     *
+     * @return array{ok: bool, code?: string, id?: int, minutes?: int, error?: string, wait?: int}
+     */
+    private function issueLocked(string $purpose, int $userId, string $phone, string $ip, int $now): array
+    {
         $phoneHash = OtpPolicy::hashPhone($phone, $this->secret);
 
         $state  = $this->sendState($phoneHash, $ip, $now, $userId);
@@ -112,8 +139,6 @@ final class OtpService
             ->bind(':created', $created, ParameterType::STRING);
         $this->db->setQuery($query)->execute();
 
-        $this->purgeOld($now);
-
         return ['ok' => true, 'code' => $code, 'id' => (int) $this->db->insertid(), 'minutes' => $this->limits['expiry_minutes']];
     }
 
@@ -124,7 +149,30 @@ final class OtpService
      */
     public function allowNotice(string $purpose, int $userId, string $phone, string $ip, ?int $now = null): bool
     {
-        $now       = $now ?? time();
+        $now = $now ?? time();
+
+        if (!$this->lock()) {
+            return false;
+        }
+
+        try {
+            $allowed = $this->allowNoticeLocked($purpose, $userId, $phone, $ip, $now);
+        } finally {
+            $this->unlock();
+        }
+
+        if ($allowed) {
+            $this->purgeOld($now);
+        }
+
+        return $allowed;
+    }
+
+    /**
+     * The check and the new row of allowNotice(). Call it only while the lock is held.
+     */
+    private function allowNoticeLocked(string $purpose, int $userId, string $phone, string $ip, int $now): bool
+    {
         $phoneHash = $phone !== '' ? OtpPolicy::hashPhone($phone, $this->secret) : '';
         $state     = $this->sendState($phoneHash, $ip, $now, $userId);
         $state['locked_until'] = 0;
@@ -157,9 +205,27 @@ final class OtpService
             ->bind(':used', $one, ParameterType::INTEGER)
             ->bind(':created', $created, ParameterType::STRING);
         $this->db->setQuery($query)->execute();
-        $this->purgeOld($now);
 
         return true;
+    }
+
+    /**
+     * One lock for the whole site: the phone, IP, user and site limits are all counted from the same table, so
+     * requests in the same moment must check and write one after the other. No SMS is sent while it is held.
+     */
+    private function lock(): bool
+    {
+        return (int) $this->db->setQuery('SELECT GET_LOCK(' . $this->lockName() . ', ' . self::LOCK_SECONDS . ')')->loadResult() === 1;
+    }
+
+    private function unlock(): void
+    {
+        $this->db->setQuery('SELECT RELEASE_LOCK(' . $this->lockName() . ')')->loadResult();
+    }
+
+    private function lockName(): string
+    {
+        return $this->db->quote('kwtsms_' . substr(OtpPolicy::hashPhone('limits', $this->secret), 0, 40));
     }
 
     /**
@@ -272,6 +338,11 @@ final class OtpService
             return 'expired';
         }
 
+        // The try is counted before the compare, so parallel guesses cannot pass the limit.
+        if (!$this->countTry($id)) {
+            return 'locked';
+        }
+
         if (OtpPolicy::verifyCode($submitted, (string) $row['code_hash'], $purpose . ':' . $userId, $this->secret)) {
             return $this->discard($id) ? 'ok' : 'none';
         }
@@ -380,25 +451,32 @@ final class OtpService
     }
 
     /**
-     * one wrong try, counted in the database (tries = tries + 1) so parallel guesses each count; at the
-     * maximum the code dies and the phone locks
+     * Counts one try (tries = tries + 1) while the code is live and has tries left.
+     */
+    private function countTry(int $id): bool
+    {
+        $max = (int) $this->limits['max_tries'];
+        $q   = $this->db->getQuery(true)
+            ->update($this->db->quoteName(self::TABLE))
+            ->set($this->db->quoteName('tries') . ' = ' . $this->db->quoteName('tries') . ' + 1')
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->where($this->db->quoteName('used') . ' = 0')
+            ->where($this->db->quoteName('tries') . ' < :max')
+            ->bind(':id', $id, ParameterType::INTEGER)
+            ->bind(':max', $max, ParameterType::INTEGER);
+        $this->db->setQuery($q)->execute();
+
+        return $this->db->getAffectedRows() === 1;
+    }
+
+    /**
+     * After a wrong code: at the maximum the code dies and the phone locks.
      *
-     * @return string 'invalid' | 'locked' | 'none'
+     * @return string 'invalid' | 'locked'
      */
     private function recordWrongTry(int $id, int $now): string
     {
         $t = $this->db->quoteName(self::TABLE);
-        $q = $this->db->getQuery(true)
-            ->update($t)
-            ->set($this->db->quoteName('tries') . ' = ' . $this->db->quoteName('tries') . ' + 1')
-            ->where($this->db->quoteName('id') . ' = :id')
-            ->where($this->db->quoteName('used') . ' = 0')
-            ->bind(':id', $id, ParameterType::INTEGER);
-        $this->db->setQuery($q)->execute();
-
-        if ($this->db->getAffectedRows() !== 1) {
-            return 'none';
-        }
 
         $q = $this->db->getQuery(true)
             ->select($this->db->quoteName('tries'))
